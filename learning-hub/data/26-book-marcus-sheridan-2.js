@@ -22,7 +22,7 @@ HUB.tab({
         { doc: "Endless Customers Podcast Ep. 1: The Story of 'They Ask, You Answer'", section: "Transcript · from college to the 2009 kitchen-table brainstorm", who: "Marcus Sheridan (guest on the Endless Customers Podcast)" },
         { doc: "My Wife Quit Her Job ep. 243: They Ask You Answer", section: "How Marcus saved his pool company with content", who: "Marcus Sheridan (interview guest)" }
       ],
-      alsoIn: ["Neon Noise Ep. 34 · PDF pp. 3–5 (Marcus tells the 2009 story)", "the “Who Marcus is” lessons at the start of this tab (marcussheridan.com)"],
+      alsoIn: ["Part “Who Marcus is”: Pool guy turned marketing guy (Neon Noise Ep. 34, PDF pp. 3–5)", "Part “Who Marcus is”: Who Marcus is now (marcussheridan.com)"],
       quotes: [
         { text: "Because when we go through pain, it forces us outside of our comfort zones.", page: "online" },
         { text: "I think Inbound was the first time I started working smarter.", page: "online" }
@@ -73,7 +73,7 @@ HUB.tab({
       minutes: 6,
       tags: ["Podcast"],
       source: [{ doc: "Endless Customers Podcast Ep. 1: The Story of 'They Ask, You Answer'", section: "Transcript · the book, Google updates, and why it lasts", who: "Marcus Sheridan (guest on the Endless Customers Podcast)" }],
-      alsoIn: ["Endless Customers Podcast Ep. 81 (why the framework had to evolve, in Part “Trust”)"],
+      alsoIn: ["A philosophy, not a technique: the two levels of They Ask, You Answer (Neon Noise Ep. 34, this part)", "Endless Customers Podcast Ep. 81 (why the framework had to evolve, Part “Trust in the age of AI”)"],
       quotes: [
         { text: "What it became over the course of time was a definitive framework for trust and brand authority, which equals growth.", page: "online" }
       ],
@@ -129,7 +129,7 @@ HUB.tab({
         { doc: "My Wife Quit Her Job ep. 243 and ep. 437 (Marcus's Big 5)", section: "Why the Big 5 sit at the bottom of the funnel", who: "Marcus Sheridan (interview guest)" },
         { doc: "Endless Customers Podcast Ep. 82: The 4 Pillars", section: "Pillar 1 · the Big 5 are not just text", who: "Marcus Sheridan (guest)" }
       ],
-      alsoIn: ["Neon Noise Ep. 34 · PDF pp. 14–15 (the Big Five “runs the economy”)", "Pre-Launch Guide · Step 3, PDF p. 5 (brainstorm 10 Big 5 ideas)", "4 Ways to Recession-proof Your Website (the Big 5 in a downturn, Part “Trust”)"],
+      alsoIn: ["The Big 5 on Neon Noise (Ep. 34, PDF pp. 14–15, this part)", "Part “Pre-Launch Guide”: Pre-Launch Steps 3–4 (Big 5 ideas and a quarterly calendar)", "4 Ways to Recession-proof Your Website (the Big 5 in a downturn, Part “Trust in the age of AI”)"],
       quotes: [
         { text: "If it makes you a little uncomfortable to write about it, that probably means you’re on the right track.", page: "online" },
         { text: "The Big 5™ isn’t just a content strategy. It’s a trust strategy.", page: "online" }
@@ -196,7 +196,7 @@ Underneath all five, he told one interviewer, is one need: today's buyer does no
         { doc: "My Wife Quit Her Job ep. 243 and ep. 437 (Marcus's Big 5)", section: "Big Five #1: Cost · the “see why it costs this much” link", who: "Marcus Sheridan (interview guest)" },
         { doc: "Endless Customers Podcast Ep. 82: The 4 Pillars", section: "Pillar 2 · what a cost video should cover", who: "Marcus Sheridan (guest)" }
       ],
-      alsoIn: ["Neon Noise Ep. 34 · PDF pp. 5–6 (the first “How much does a fiberglass pool cost?” article)", "4 Ways to Recession-proof Your Website · #4 Talk about cost and value (Part “Trust”)", "Pillar 1 lesson (Part “Trust”): teach value, help buyers know if they're “in the game”"],
+      alsoIn: ["Three excuses for hiding your price, and why each one fails (Neon Noise Ep. 34, this part)", "The seed of doubt: the menu with no prices (Neon Noise Ep. 34, this part)", "4 Ways to Recession-proof Your Website · #4 Talk about cost and value (Part “Trust in the age of AI”)"],
       quotes: [
         { text: "If you’re not talking about price, someone else is, and your silence breaks trust.", page: "online" },
         { text: "all you've lost is a lead that was never going to close.", page: "online" }
@@ -259,7 +259,7 @@ Good examples he points to: River Pools' fiberglass pool cost article, IMPACT's 
         { doc: "What is The Big 5? (Marcus Sheridan, IMPACT)", section: "2. Problems", who: "Marcus Sheridan" },
         { doc: "My Wife Quit Her Job ep. 243 and ep. 437 (Marcus's Big 5)", section: "Big Five #2: Problems · how to phrase the negatives · how to find them", who: "Marcus Sheridan (interview guest)" }
       ],
-      alsoIn: ["Endless Customers Podcast Ep. 82 · Pillar 1 (“go after the elephant”)", "Neon Noise Ep. 34 · PDF p. 15 (most companies don't talk about the elephants)"],
+      alsoIn: ["Ostrich marketing vs. bringing your elephant to the front door (Neon Noise Ep. 34, this part)", "The “Who we're not a good fit for” page (Neon Noise Ep. 34, Part “Selling with content”)", "Endless Customers Podcast Ep. 82 · Pillar 1 (“go after the elephant”)"],
       quotes: [
         { text: "If they’re asking about it, you should be answering it.", page: "online" }
       ],
@@ -316,7 +316,7 @@ His article's example: Dalinghaus Construction's "Common Problems with Slab Home
         { doc: "What is The Big 5? (Marcus Sheridan, IMPACT)", section: "3. Comparisons", who: "Marcus Sheridan" },
         { doc: "My Wife Quit Her Job ep. 243 and ep. 437 (Marcus's Big 5)", section: "Big Five #3: Comparisons · the saturation objection", who: "Marcus Sheridan (interview guest)" }
       ],
-      alsoIn: ["Word-of-Mouth is Fragile (his “Fiberglass vs. concrete pools: an honest comparison,” Part “Trust”)", "Endless Customers Podcast Ep. 82 · Pillar 1 (“people love to compare”)"],
+      alsoIn: ["Word-of-Mouth is Fragile (his “Fiberglass vs. concrete pools: an honest comparison,” Part “Trust in the age of AI”)", "Endless Customers Podcast Ep. 82 · Pillar 1 (“people love to compare”)"],
       quotes: [
         { text: "Buyers don’t want you to choose for them. They want to feel confident making the choice themselves.", page: "online" }
       ],
@@ -506,7 +506,7 @@ Examples he cites: River Pools' Richmond list, Linta Roofing's "9 Best Roofing C
 
 **How long?** His floor for any client piece is 750 words, and he prefers 1,000 or more, because the average page ranking first is over 1,000 words. The host pushed for 1,500 to 2,000 words on competitive topics, and Marcus agreed that 750 is "the low bar of low bars." Depth wins on these topics; a thin answer to a big question doesn't satisfy the buyer.
 
-**Why it matters for the business, not just the website.** The matrix turns "we should do content" into a list of specific questions with owners and dates. It's also a sales tool: every cell is a question your salespeople already answer out loud, so each finished piece is something they can send (see assignment selling in Part "Sell").`,
+**Why it matters for the business, not just the website.** The matrix turns "we should do content" into a list of specific questions with owners and dates. It's also a sales tool: every cell is a question your salespeople already answer out loud, so each finished piece is something they can send (see assignment selling in Part "Selling with content").`,
       keyPoints: [
         "Grid: products or services across the top, the Big 5 down the side, every buyer question in the cells",
         "10 products give a couple of hundred pieces, not 50, because each cell holds several questions",
@@ -595,7 +595,7 @@ Examples he cites: River Pools' Richmond list, Linta Roofing's "9 Best Roofing C
       minutes: 6,
       tags: ["Article"],
       source: [{ doc: "Is Content Marketing Dead in 2024? (Marcus Sheridan, IMPACT)", section: "Full article", who: "Marcus Sheridan" }],
-      alsoIn: ["Endless Customers Podcast Ep. 81 (Google's shrinking traffic, Part “Trust”)"],
+      alsoIn: ["Endless Customers Podcast Ep. 81 (Google's shrinking traffic, Part “Trust in the age of AI”)"],
       quotes: [
         { text: "Content marketing is not dead, but the way you did it a decade ago is.", page: "online" }
       ],
@@ -704,7 +704,7 @@ Examples he cites: River Pools' Richmond list, Linta Roofing's "9 Best Roofing C
         { doc: "Endless Customers Podcast Ep. 82: The 4 Pillars of a Known and Trusted Brand", section: "Transcript · Pillar 2, show what others aren't willing to show", who: "Marcus Sheridan (guest on the Endless Customers Podcast)" },
         { doc: "What is Endless Customers? (IMPACT's official framework page)", section: "The Selling 7 (official list)", who: "IMPACT team" }
       ],
-      alsoIn: ["Endless Customers · Preview, contents (Chapter 12: The Selling 7)", "The form video lesson (next): the landing page video in action"],
+      alsoIn: ["Anything sold face-to-face will be sold online: an hour of video is a sales meeting (Neon Noise Ep. 34, this part)", "Endless Customers · Preview, contents (Chapter 12: The Selling 7)", "The form video lesson (next): the landing page video in action"],
       quotes: [
         { text: "the secret becomes the fact that you're showing it.", page: "online" }
       ],
@@ -866,7 +866,7 @@ Answer them calmly and conversationally, in under about 90 seconds, then close w
       minutes: 5,
       tags: ["Article"],
       source: [{ doc: "Winning with YouTube Shorts (Marcus Sheridan, IMPACT)", section: "Lesson #2 · Lesson #3 · Short-form video and your audience", who: "Marcus Sheridan" }],
-      alsoIn: ["Pillar 2 lesson (this part): think like a media company", "Disruptive IP lesson (Part “Trust”): the curse of knowledge"],
+      alsoIn: ["Pillar 2 lesson (this part): think like a media company", "Disruptive IP lesson (Part “Trust in the age of AI”): the curse of knowledge"],
       quotes: [
         { text: "Show what you do. Teach to the masses.", page: "online" }
       ],
@@ -921,7 +921,7 @@ This connects to two ideas from his Endless Customers interviews: a media compan
         { doc: "Endless Customers Podcast Ep. 82: The 4 Pillars of a Known and Trusted Brand", section: "Transcript · Pillar 3, the five self-service tools", who: "Marcus Sheridan (guest on the Endless Customers Podcast)" },
         { doc: "Endless Customers Podcast Ep. 81: How They Ask, You Answer Became Endless Customers", section: "Transcript · pricing estimators and the seller-free economy", who: "Marcus Sheridan (guest)" }
       ],
-      alsoIn: ["How Do I Get My Old School Sales Reps to Buy In (the 75% seller-free stat, Part “Culture”)", "Endless Customers · Preview, contents (Chapter 17: Empower Buyers Through Self-Service)"],
+      alsoIn: ["Part “The book preview”: Chapter 1: info-vores who want to buy without talking to you", "Make it faster and easier to buy: what Zappos and CarMax got right (Neon Noise Ep. 34, this part)", "How Do I Get My Old School Sales Reps to Buy In (the 75% seller-free stat, Part “Culture and buy-in”)"],
       quotes: [
         { text: "we're going from just talking about it to really showing it and to now displaying it while giving them control over it.", page: "online" }
       ],
@@ -1029,7 +1029,7 @@ This connects to two ideas from his Endless Customers interviews: a media compan
       minutes: 6,
       tags: ["Article"],
       source: [{ doc: "Sales vs Marketing in 2024: What's The Difference? (Marcus Sheridan, IMPACT)", section: "Definitions · They Ask, You Answer · Sales teams as educators · Tools · The future", who: "Marcus Sheridan" }],
-      alsoIn: ["Marketing is not an expense lesson (Part “Culture”): team structure and the CFO story"],
+      alsoIn: ["Marketing is not an expense lesson (Part “Culture and buy-in”): team structure and the CFO story", "Part “Pre-Launch Guide”: Pre-Launch Steps 1–2 (a Revenue Team)"],
       quotes: [
         { text: "I believe that trust is the currency of all business.", page: "online" }
       ],
@@ -1084,7 +1084,7 @@ This connects to two ideas from his Endless Customers interviews: a media compan
       minutes: 7,
       tags: ["Podcast"],
       source: [{ doc: "Endless Customers Podcast Ep. 81: How They Ask, You Answer Became Endless Customers", section: "Transcript · AI, Google, Kodak, known vs. trusted, the promise", who: "Marcus Sheridan (guest on the Endless Customers Podcast)" }],
-      alsoIn: ["Endless Customers · Preview, Preface and Chapter 1 (PDF pp. 17–30: why customer acquisition is harder than ever)", "Endless Customers Podcast Ep. 86 (fewer website visits, zero-click; Part “Culture”)"],
+      alsoIn: ["Part “The book preview”: Preface and Chapter 1 lessons (PDF pp. 17–30)", "Stop complaining about Geico: the leaders of one era adopt the next one last (Neon Noise Ep. 34, Part “Culture and buy-in”)", "Endless Customers Podcast Ep. 86 (fewer website visits, zero-click; Part “Culture and buy-in”)"],
       quotes: [
         { text: "the leaders of the previous generation are the slowest to embrace what comes next", page: "online" }
       ],
@@ -1143,7 +1143,7 @@ This connects to two ideas from his Endless Customers interviews: a media compan
         { doc: "Endless Customers Podcast Ep. 81: How They Ask, You Answer Became Endless Customers", section: "Transcript · the four pillars and disruption", who: "Marcus Sheridan (guest)" },
         { doc: "What is Endless Customers? (IMPACT's official framework page)", section: "The four pillars and the 5 components (official definitions)", who: "IMPACT team" }
       ],
-      alsoIn: ["Endless Customers · Preview, PDF p. 29 (the book's two frameworks: the 4 Pillars and the 5 Components)", "Pillar lessons: Say and Be More Human (this part), Show and Sell (Part “Sell”)"],
+      alsoIn: ["Part “The book preview”: Contents: Say, Show, Sell, Be Human (the map of the system)", "Endless Customers · Preview, PDF p. 29 (the 4 Pillars and the 5 Components)", "Pillar lessons: Say and Be More Human (this part), Show and Sell (Part “Selling with content”)"],
       quotes: [
         { text: "We know platforms will come and go. We know principles will not.", page: "online" }
       ],
@@ -1161,7 +1161,7 @@ This connects to two ideas from his Endless Customers interviews: a media compan
 
 **How the pieces fit (official framework).** IMPACT's framework page describes the pillars as how trusted brands *behave*, and adds five components as the structure that makes those behaviors consistent: the right content, the right website, the right sales activities, the right technology, and the right culture of performance. The book's preview names the same two frameworks. Marcus also mentions an online companion guide with many more examples of each pillar.
 
-The next lessons take the pillars one at a time: Say and Be More Human here in "Trust," and Show and Sell in Part "Sell."`,
+The next lessons take the pillars one at a time: Say and Be More Human here in "Trust in the age of AI," and Show and Sell in Part "Selling with content."`,
       keyPoints: [
         "Endless Customers is meant to be a followable system (like EOS for sales and marketing), built to last 5+ years",
         "Build on platforms, but around principles, because platforms change and principles don't",
@@ -1199,7 +1199,7 @@ The next lessons take the pillars one at a time: Say and Be More Human here in "
       minutes: 6,
       tags: ["Podcast"],
       source: [{ doc: "Endless Customers Podcast Ep. 82: The 4 Pillars of a Known and Trusted Brand", section: "Transcript · Pillar 1, say what others aren't willing to say", who: "Marcus Sheridan (guest on the Endless Customers Podcast)" }],
-      alsoIn: ["The Big 5 lessons (Part “They Ask, You Answer”)", "Neon Noise Ep. 34 · PDF pp. 5–6 (refusing to discuss cost)"],
+      alsoIn: ["The Big 5 lessons (Part “They Ask, You Answer”)", "Part “The book preview”: Chapter 1: the trust deficit, and why you can't build your house on Google"],
       quotes: [
         { text: "You can use the facts to your advantage and the trends to your advantage or you can deny their existence.", page: "online" }
       ],
@@ -1306,7 +1306,7 @@ The next lessons take the pillars one at a time: Say and Be More Human here in "
       minutes: 6,
       tags: ["Podcast"],
       source: [{ doc: "Endless Customers Podcast Ep. 81: How They Ask, You Answer Became Endless Customers", section: "Transcript · disruption, disruptive IP, the sand-to-stone story", who: "Marcus Sheridan (guest on the Endless Customers Podcast)" }],
-      alsoIn: ["Endless Customers · Preview, contents (Section 6: A Call for Disruption)", "What's boring to you is interesting lesson (Part “Sell”)"],
+      alsoIn: ["Endless Customers · Preview, contents (Section 6: A Call for Disruption)", "What's boring to you is interesting lesson (Part “Selling with content”)"],
       quotes: [
         { text: "the rule breakers become the rule makers and the previous leaders become the rule followers.", page: "online" }
       ],
@@ -1320,7 +1320,7 @@ The next lessons take the pillars one at a time: Say and Be More Human here in "
 
 **Why most won't do it.** Many people know they should, but fear what follows: attacks from competitors, negative comments online, finger-pointing. Meanwhile the brave one wins. The quote is what he calls the history of business, seen over and over.
 
-**Another example from the same episode:** pricing estimators. Teaching cost was the old disruption; letting buyers build their own price online is the next one (see the self-service lesson in Part "Sell").`,
+**Another example from the same episode:** pricing estimators. Teaching cost was the old disruption; letting buyers build their own price online is the next one (see the self-service lesson in Part "Selling with content").`,
       keyPoints: [
         "To be known and trusted you can't follow the rules you were given; disruption takes courage",
         "Most companies already have disruptive IP: a practice the market doesn't know or takes for granted",
@@ -1360,7 +1360,7 @@ The next lessons take the pillars one at a time: Say and Be More Human here in "
       minutes: 8,
       tags: ["Article"],
       source: [{ doc: "How To Measure The Trust You've Built With Your Audience (Marcus Sheridan, IMPACT)", section: "Full article · Parts I–III and the template", who: "Marcus Sheridan" }],
-      alsoIn: ["Sales vs. marketing lesson (Part “Sell”): trust is the currency of all business"],
+      alsoIn: ["Sales vs. marketing lesson (Part “Selling with content”): trust is the currency of all business"],
       quotes: [
         { text: "whatever industry we’re in, we are all in the business of trust.", page: "online" },
         { text: "At the top of the funnel, trust is built with honesty — and it's measured by engagement.", page: "online" }
@@ -1418,7 +1418,7 @@ For individual leads: **pages viewed before becoming a lead**, **total video wat
       minutes: 6,
       tags: ["Article"],
       source: [{ doc: "The AI Best Practice Guidelines Your Company Needs (Marcus Sheridan, IMPACT)", section: "Full article", who: "Marcus Sheridan" }],
-      alsoIn: ["Pre-Launch Guide · Step 6, PDF p. 8 (use AI to streamline your strategy)", "IMPACT's framework page lists “set AI guidelines” under the right technology"],
+      alsoIn: ["Part “Pre-Launch Guide”: Pre-Launch Steps 5–7 (AI)", "IMPACT's framework page lists “set AI guidelines” under the right technology"],
       quotes: [
         { text: "People want quality. They want authenticity. They don’t really care how they get it.", page: "online" },
         { text: "Everything is edited by a human before it’s published.", page: "online" }
@@ -1477,7 +1477,7 @@ For individual leads: **pages viewed before becoming a lead**, **total video wat
       minutes: 6,
       tags: ["Podcast"],
       source: [{ doc: "Endless Customers Podcast Ep. 86: Why Winning New Customers Is Harder Than Ever", section: "Transcript · AI multipliers, the VoicePal workflow, sounding human", who: "Marcus Sheridan (guest on the Endless Customers Podcast)" }],
-      alsoIn: ["AI guidelines lesson (this part)", "Pillar 4 lesson (this part): be more human"],
+      alsoIn: ["AI guidelines lesson (this part)", "Pillar 4 lesson (this part): be more human", "Part “Pre-Launch Guide”: Pre-Launch Steps 5–7 (AI)"],
       idea: `Marcus's view of AI in marketing is practical: if someone knows how to use it and prompt it well, it can take a person who's an average writer and make them much better. He counts himself as one of those people. His claim: a marketer who's great with AI can do the work three or four people did five years ago. But it only happens if the company has a culture of experimenting with AI and its people learn the tools.
 
 **The workflow he uses.** His example tool is VoicePal, which records you talking for up to 25 minutes, transcribes it with AI, and then asks follow-up questions so you can go deeper. Picture a content person interviewing the CEO (or any subject-matter expert):
@@ -1530,7 +1530,7 @@ He wrote chapters of *Endless Customers* this way: riff into VoicePal, have AI a
       minutes: 7,
       tags: ["Article"],
       source: [{ doc: "Word-of-Mouth is Fragile; Here's How to Build Market Durability (Marcus Sheridan, IMPACT)", section: "Full article", who: "Marcus Sheridan" }],
-      alsoIn: ["Recession-proof your website lesson (next)", "Small business leaders in a recession lessons (Part “Culture”)"],
+      alsoIn: ["Recession-proof your website lesson (next)", "Small business leaders in a recession lessons (Part “Culture and buy-in”)"],
       quotes: [
         { text: "Whenever I hear a business say “We’re a word-of-mouth business,” I think the same thought: They’ve never been through a recession.", page: "online" }
       ],
@@ -1586,7 +1586,7 @@ Any of these can turn a strong referral business into a quiet phone within a few
       minutes: 7,
       tags: ["Article"],
       source: [{ doc: "4 Ways To Recession-proof Your Website (Marcus Sheridan, IMPACT)", section: "Full article", who: "Marcus Sheridan" }],
-      alsoIn: ["Big 5 #1 Cost lesson (Part “They Ask, You Answer”)", "Recession lessons (Part “Culture”): plans A, B and C; inaction"],
+      alsoIn: ["Big 5 #1 Cost lesson (Part “They Ask, You Answer”)", "Recession lessons (Part “Culture and buy-in”): plans A, B and C; inaction"],
       quotes: [
         { text: "If designed right, your website should be your best salesperson day in and day out.", page: "online" },
         { text: "The prosperous times for your business are not times to get lazy and complacent.", page: "online" }
@@ -1639,7 +1639,7 @@ Any of these can turn a strong referral business into a quiet phone within a few
       minutes: 6,
       tags: ["Article"],
       source: [{ doc: "Why 'They Ask, You Answer' Success is All About Culture (Marcus Sheridan, IMPACT)", section: "Full article", who: "Marcus Sheridan" }],
-      alsoIn: ["Pre-Launch Guide · Step 1, PDF p. 3 (get your team aligned)", "IMPACT's framework page: the right culture of performance"],
+      alsoIn: ["Part “Pre-Launch Guide”: Pre-Launch Steps 1–2 (alignment first, then a Revenue Team)", "IMPACT's framework page: the right culture of performance"],
       quotes: [
         { text: "success is almost impossible without buy-in.", page: "online" },
         { text: "They Ask, You Answer is really a set of principles, not a program.", page: "online" }
@@ -1701,7 +1701,7 @@ Don't dismiss these feelings. Explain the change, allow time to process it, then
       minutes: 6,
       tags: ["Article"],
       source: [{ doc: "How Do I Get my Old School Sales Reps to Buy in to They Ask, You Answer? (Marcus Sheridan, IMPACT)", section: "Full article", who: "Marcus Sheridan" }],
-      alsoIn: ["Assignment selling lesson (Part “Sell”)", "Pillar 3 lesson (Part “Sell”): sales teams resist self-service out of ignorance"],
+      alsoIn: ["Assignment selling lesson (Part “Selling with content”)", "Pillar 3 lesson (Part “Selling with content”): sales teams resist self-service out of ignorance"],
       quotes: [
         { text: "When content is seen as something that only belongs to marketing, it never gains traction and influences sales.", page: "online" }
       ],
@@ -1758,7 +1758,7 @@ Don't dismiss these feelings. Explain the change, allow time to process it, then
       minutes: 6,
       tags: ["Article"],
       source: [{ doc: "Sales vs Marketing in 2024: What's The Difference? (Marcus Sheridan, IMPACT)", section: "Team organization · Alignment · A path forward", who: "Marcus Sheridan" }],
-      alsoIn: ["Your first marketing hire has changed (this part): “if you're not holding the paintbrush”", "Sales vs. marketing lesson (Part “Sell”)"],
+      alsoIn: ["Your first marketing hire has changed (this part): “if you're not holding the paintbrush”", "Sales vs. marketing lesson (Part “Selling with content”)"],
       quotes: [
         { text: "Outsourcing of marketing is, in my mind, equally absurd.", page: "online" }
       ],
@@ -1869,7 +1869,7 @@ Don't dismiss these feelings. Explain the change, allow time to process it, then
       minutes: 5,
       tags: ["Podcast"],
       source: [{ doc: "Endless Customers Podcast Ep. 86: Why Winning New Customers Is Harder Than Ever", section: "Transcript · quantity vs. quality, Liquid Death, breaking rules", who: "Marcus Sheridan (guest on the Endless Customers Podcast)" }],
-      alsoIn: ["The Story of They Ask, You Answer (Part “Start”): his first articles “weren't very good”", "The Fiberglass Pool Awards (Part “They Ask, You Answer”): nervous when hitting publish"],
+      alsoIn: ["The Story of They Ask, You Answer (Part “Who Marcus is”): his first articles “weren't very good”", "The Fiberglass Pool Awards (Part “They Ask, You Answer”): nervous when hitting publish"],
       quotes: [
         { text: "if it's like a seven, eight out of 10, ship it.", page: "online" },
         { text: "different is better than better.", page: "online" }
@@ -1924,7 +1924,7 @@ Don't dismiss these feelings. Explain the change, allow time to process it, then
       minutes: 6,
       tags: ["Article"],
       source: [{ doc: "What Small Business Leaders Need To Know to Thrive During a Recession (Marcus Sheridan, IMPACT)", section: "Opening · culture of agility and openness · plans A, B and C · economic struggles reveal the soul", who: "Marcus Sheridan" }],
-      alsoIn: ["The Story of They Ask, You Answer (Part “Start”): River Pools in 2008–09", "Word of mouth is fragile (Part “Trust”)"],
+      alsoIn: ["The Story of They Ask, You Answer (Part “Who Marcus is”): River Pools in 2008–09", "Word of mouth is fragile (Part “Trust in the age of AI”)"],
       quotes: [
         { text: "Value candor over comfort.", page: "online" }
       ],
@@ -1976,7 +1976,7 @@ Don't dismiss these feelings. Explain the change, allow time to process it, then
       minutes: 6,
       tags: ["Article"],
       source: [{ doc: "What Small Business Leaders Need To Know to Thrive During a Recession (Marcus Sheridan, IMPACT)", section: "A downturn can be a time of growth · Keep an eye on these 2 metrics", who: "Marcus Sheridan" }],
-      alsoIn: ["Recession-proof your website (Part “Trust”): a “recession-buster” package"],
+      alsoIn: ["Recession-proof your website (Part “Trust in the age of AI”): a “recession-buster” package"],
       quotes: [
         { text: "The biggest enemy to sales is not the competition, it’s inaction.", page: "online" }
       ],

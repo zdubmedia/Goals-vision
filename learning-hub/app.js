@@ -5,6 +5,8 @@
   'use strict';
   const HUB = window.HUB;
   const TABS = HUB.tabs.filter(t => (t.lessons || []).length); // topics with no lessons yet stay hidden
+  // A tab split across files can add lessons to an earlier part: keep lessons grouped in part order (stable within a part).
+  TABS.forEach(t => { const pi = Object.fromEntries((t.parts || []).map((p, i) => [p.id, i])); t.lessons = t.lessons.map((l, i) => [l, i]).sort((a, b) => ((pi[a[0].part] ?? 999) - (pi[b[0].part] ?? 999)) || a[1] - b[1]).map(x => x[0]); });
   const TAB = Object.fromEntries(TABS.map(t => [t.id, t]));
   const TOPICS = TABS.filter(t => t.kind !== 'book');
   const BOOKS = TABS.filter(t => t.kind === 'book');
@@ -342,7 +344,7 @@
       </section>
       <section data-sec="idea">
         <div class="h-label">The idea</div>
-        ${(l.quotes || []).length ? `<div class="quotes">${l.quotes.map(q => `<figure class="pull"><blockquote>${esc(q.text)}</blockquote><figcaption>${esc(q.who || bookAuthor(t, l))}${q.page ? ', p. ' + esc(q.page) : ''}</figcaption></figure>`).join('')}</div>` : ''}
+        ${(l.quotes || []).length ? `<div class="quotes">${l.quotes.map(q => `<figure class="pull"><blockquote>${esc(q.text)}</blockquote><figcaption>${esc(q.who || bookAuthor(t, l))}${q.page && /\d/.test(q.page) ? ', p. ' + esc(q.page) : ''}</figcaption></figure>`).join('')}</div>` : ''}
         <div class="prose">${md(l.idea)}</div>
         ${(l.keyPoints || []).length ? `<div class="keypoints"><div class="eyebrow">Key points</div><ul>${l.keyPoints.map(k => `<li>${inline(k)}</li>`).join('')}</ul></div>` : ''}
         ${l.table ? tableHtml(l.table) : ''}
