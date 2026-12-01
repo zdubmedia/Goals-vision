@@ -56,18 +56,14 @@ describe('API', () => {
   it('protects the report with an optional password', async () => {
     const { call, login } = setup();
     const token = await login();
-    const share = await (
-      await call('/api/share', { method: 'POST', token, body: JSON.stringify({ password: 'pmt123' }) })
-    ).json();
+    const share = await (await call('/api/share', { method: 'POST', token, body: JSON.stringify({ password: 'pmt123' }) })).json();
     expect(share.hasClientPassword).toBe(true);
     const locked = await call(`/api/report?t=${share.token}`);
     expect(locked.status).toBe(401);
     expect((await locked.json()).needsPassword).toBe(true);
     const bad = await call('/api/report/unlock', { method: 'POST', body: JSON.stringify({ t: share.token, password: 'x' }) });
     expect(bad.status).toBe(401);
-    const { k } = await (
-      await call('/api/report/unlock', { method: 'POST', body: JSON.stringify({ t: share.token, password: 'pmt123' }) })
-    ).json();
+    const { k } = await (await call('/api/report/unlock', { method: 'POST', body: JSON.stringify({ t: share.token, password: 'pmt123' }) })).json();
     expect((await call(`/api/report?t=${share.token}&k=${k}`)).status).toBe(200);
   });
 
@@ -142,7 +138,11 @@ describe('API', () => {
     expect(pub.responses).toBeUndefined();
     const sent = await call(`/api/review/${round.token}`, {
       method: 'POST',
-      body: JSON.stringify({ name: 'Owner', overall: 'Looks great', answers: { a: { decision: 'yes' }, b: { decision: 'changes', comment: 'Use the Eureka photo' }, zzz: { decision: 'yes' } } }),
+      body: JSON.stringify({
+        name: 'Owner',
+        overall: 'Looks great',
+        answers: { a: { decision: 'yes' }, b: { decision: 'changes', comment: 'Use the Eureka photo' }, zzz: { decision: 'yes' } },
+      }),
     });
     expect(sent.status).toBe(200);
     await call(`/api/review/${round.token}`, { method: 'POST', body: JSON.stringify({ answers: { a: { decision: 'no' } } }) });
@@ -229,7 +229,9 @@ describe('API', () => {
     const s = await (await call('/api/state', { token })).json();
     expect((await call(`/api/files/${id}?t=${s.share.token}`)).status).toBe(404);
 
-    s.resources = [{ id: 'r1', title: 'Social ideas', description: '', key, fileName: 'Social ideas guide.pdf', contentType: 'application/pdf', size, addedAt: s.updatedAt }];
+    s.resources = [
+      { id: 'r1', title: 'Social ideas', description: '', key, fileName: 'Social ideas guide.pdf', contentType: 'application/pdf', size, addedAt: s.updatedAt },
+    ];
     await call('/api/state', { method: 'PUT', token, body: JSON.stringify({ state: s, baseVersion: s.version }) });
     const whole = await call(`/api/files/${id}?t=${s.share.token}`);
     expect(whole.status).toBe(200);
@@ -258,6 +260,13 @@ describe('API', () => {
     s.followers.enabled = true;
     await call('/api/state', { method: 'PUT', token, body: JSON.stringify({ state: s, baseVersion: s.version }) });
     const shown = await (await call(`/api/report?t=${s.share.token}`)).json();
-    expect(shown.followers.ads).toHaveLength(4);
+    expect(shown.followers.ads).toHaveLength(6);
+    // Inbox notes and follow-up flags are for the admin only.
+    expect(s.followers.inbox).toBeTruthy();
+    expect(shown.followers.inbox).toBeUndefined();
+    const people = shown.followers.leads.people as { name: string; outcome: string; followUp?: boolean }[];
+    expect(people.some((p) => 'followUp' in p)).toBe(false);
+    expect(people.some((p) => /no reply/i.test(p.outcome))).toBe(false);
+    expect(people.find((p) => p.name === 'Travis B.')?.outcome).toMatch(/Salinas booking link/);
   });
 });

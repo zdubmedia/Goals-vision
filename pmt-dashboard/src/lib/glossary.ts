@@ -72,9 +72,24 @@ export const GLOSSARY = {
     plain: 'Everyone who started following PMT on Instagram or Facebook in these dates, from the ads or on their own.',
   },
   adFollows: {
-    label: 'Instagram follows from the ads',
-    technical: 'Instagram follows (Ads Manager)',
-    plain: 'Instagram follows Meta credits straight to someone seeing an ad. Facebook follows and people who follow later aren’t credited, so the ads’ real effect is bigger than this.',
+    label: 'Follows credited to the ads',
+    technical: 'Follows or likes (per ad, Facebook + Instagram)',
+    plain: 'Follows Meta ties straight to someone seeing an ad. People who see an ad and follow later aren’t counted here, so the ads’ real effect is bigger. Ads Manager’s stricter count (Instagram follows + Facebook likes) is a little lower.',
+  },
+  adVisits: {
+    label: 'Visits to the pages',
+    technical: 'Results: Profile and Page visits',
+    plain: 'Taps from an ad to PMT’s Instagram profile or Facebook Page. This is what the follower ads are built to get, because the follow happens on the page.',
+  },
+  costPerVisit: { label: 'Cost per visit', technical: 'Cost per result', plain: 'Ad spend divided by visits to the pages. The lower, the better.' },
+  netFollowers: {
+    label: 'New followers (net)',
+    technical: 'Follows minus unfollows',
+    plain: 'Everyone who started following PMT on Instagram or Facebook, minus the few who stopped.',
+  },
+  interested: {
+    label: 'People who asked about a class',
+    plain: 'Real people who messaged or commented asking about classes, prices, dates or locations. Counted by hand from PMT’s inbox and comments.',
   },
   costPerFollower: {
     label: 'Cost per follower',

@@ -70,9 +70,13 @@ On **Admin → Feedback**:
 
 ### Follower ads (the campaign running now)
 
-PMT's link has two tabs at the top: **Follower ads** (opens first) and **Website ads** (the Oct 7–23 dashboard, unchanged). The follower tab is kept simple: new followers, cost per follower, the four ads, Instagram vs Facebook, messages, where followers live, why followers matter, and next steps.
+PMT's link has two tabs at the top: **Follower ads** (opens first) and **Website ads** (the Oct 7–23 dashboard, unchanged). The follower tab tells the story in two parts (`src/dashboard/followers/`):
 
-**Updating it (about 5 minutes a week):** ask Claude for the week's **dashboard data pack** (the request to paste is at the bottom of **`public/report-kit/follower-report-guide.md`**, which is also downloadable from Admin → Follower ads). Then on **Admin → Follower ads**:
+- **Part 1, Follower ads** (`AdsPart.tsx`): the month in one look (net new followers, spend, reach, visits, link clicks and click-through rate, cost per follower vs. October, follows credited to the ads, people who asked about a class, and the ad → visit → follow → asked path; "See every ad number" opens the rest), one card per ad with its status and results, what we tested (each stretch of the image test, head to head, visits per day), and where the ads ran (Facebook vs. Instagram, placements, ages, men and women).
+- **Part 2, Social media impact** (`ImpactPart.tsx`): follower growth (each page, since before any ads, follows a day before vs. during), reach and engagement against the month before, what we posted (posts, reels, stories, the most-watched posts), people reaching out (how close they are to booking, ranges, top questions, each conversation), where followers live, why followers matter (stranger → follower → student → lifelong student, and what it takes to pay for the ads), and next steps.
+- **Only you see** (admin): the inbox check (response rates and loose ends) and the "Follow up" flags on conversations. They're removed from PMT's copy on the server, along with any answer that says "no reply yet".
+
+**Updating it (about 5 minutes):** ask Claude for the **dashboard data pack** (the request to paste is at the bottom of **`public/report-kit/follower-report-guide.md`**, which is also downloadable from Admin → Follower ads; the November 2026 final pack is the model). Then on **Admin → Follower ads**:
 1. **Drop the files on the upload box**: the .zip pack, or its .json / .csv files, the Excel workbook, or the one-file CSV from the guide. Several files at once is fine. PDFs and screenshots are accepted but skipped (their numbers are in the data files).
 2. Check the **Found** summary (dates, follower-ad spend and follows, each page's new follows and followers, the no-ads comparison, anything not counted, and which files were read or skipped) and any warnings.
 3. **Use these numbers**, look it over, then **Save**. Your text, questions, ad pictures and the show/hide switch are never changed by an upload. Ads are matched by their exact Ads Manager name; a new name is added as a new ad. A number missing from the files keeps its old value.
@@ -84,8 +88,10 @@ You can still type any number in by hand on the same page.
 **Show to PMT / Hide from PMT** switches the whole tab. While it's hidden, PMT's link shows only the website ads, and the follower numbers aren't sent to PMT's browser at all.
 
 How the numbers are worked out:
-- **New followers** = Instagram new follows + Facebook new follows (Business Suite Insights, any source). **Cost per follower** = ad spend ÷ new followers. The tile also shows the cost per Instagram follow that Ads Manager credits straight to the ads (`ig_follows`).
-- **Follows per day** compares the days before the campaign start (in the report) with the campaign days.
+- **New followers** = Instagram new follows + Facebook new follows (Business Suite Insights, any source); **net** takes away unfollows. **Cost per new follower** = ad spend ÷ new followers. **Follows credited to the ads** is Business Suite's "Follows or likes" from the ads (419 in November); Ads Manager's stricter count (Instagram follows + Facebook likes, 344) is under "See every ad number" and in the placement table.
+- **Link click-through rate** = link clicks ÷ ad views. **Cost per visit** = spend ÷ profile and Page visits from the ads.
+- **Follows a day** uses the report's own before/during numbers (before any ads, October ads, November), and the daily chart compares with the no-ads stretch.
+- **Reach and engagement changes** are Meta's own, against the 30 days before; both pages are combined from each page's change.
 - **What it takes to pay for the ads** = ad spend ÷ (Basic price × profit margin), rounded up. The "if some followers book" table multiplies the new followers by 0.5%, 1% and 2%; "keep training" uses the Basic + Intermediate + ARC Level 1 price set on the same page.
 
 ### Files for PMT (guides, ad layouts)
@@ -208,7 +214,8 @@ Automated (`npm test`: 73 tests):
 - [x] Older saved data gets the 14% margin, the 10% starting share and the new Files section.
 - [x] Follower data pack (Nov 1–18) reads the same from the .zip, the JSON alone and the CSVs alone: $293.09 follower-ad spend, 28,785 reached, 1,903 page visits, 113 Instagram follows from the ads ($2.59 each); 324 new followers ($0.90 each); Instagram 466 → 632, Facebook 597 → 744; 10.4 Instagram follows a day vs 1.1 with no ads (Aug 20 – Oct 6). The $27.83 website-traffic campaign is listed as not counted. PDFs and pictures are skipped with a clear message; Excel sheets with title rows, sections and day-number dates are read.
 - [x] The one-file report CSV (Nov 1–11) still reads: $187.79 spent, 80 Instagram follows from the ads, 220 new followers. A file in another format is refused, and ads that don't add up to the campaign total are flagged.
-- [x] The follower tab stays out of the client's data until it's switched on.
+- [x] The November 2026 final pack (the social report JSON + the Ads Manager CSV exports, dropped in as the two zips) reads exactly like the numbers built into the dashboard: $525.45 spent, 43,473 reached, 3,111 visits, 2,152 link clicks (2.43%), 507 new followers ($1.04 each, against $6.00 in October), 419 follows credited to the ads, 6 ads with their status, 7 placements, 2 test stretches, 52 posts and 111 stories, 18 people who asked about a class. The client summary, internal breakdown and the long all-metrics CSV are skipped.
+- [x] The follower tab stays out of the client's data until it's switched on, and PMT's copy never includes the inbox check, follow-up flags or "no reply yet" notes.
 - [x] A shared PDF can't be opened from PMT's link until it's listed in Files for PMT. Then it opens whole, with its file name; "Download" saves it. Unsupported types and PDFs over 20 MB are refused.
 - [x] Organic "month before" (60d − 30d):
   - views 6,758

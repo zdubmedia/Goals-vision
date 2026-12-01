@@ -1,9 +1,10 @@
 // The follower campaign: its starting numbers and the totals the dashboard shows.
 
 import { daysBetween, type ISODate } from './dates';
-import { applyFollowerReport } from './followerReport';
+import { applyFollowerReport, friendlyAdName } from './followerReport';
 import { NOV_11_REPORT } from './seed/followerReportNov11';
 import { NOV_18_REPORT } from './seed/followerReportNov18';
+import { NOV_30_REPORT } from './seed/followerReportNov30';
 import type { FollowerCampaign, Platform, Settings } from './types';
 
 export const PLATFORM_LABEL: Record<Platform, string> = { instagram: 'Instagram', facebook: 'Facebook' };
@@ -33,6 +34,26 @@ export interface FollowerSummary {
   /** Break-even as a share of the new followers. */
   breakEvenShare: number | null;
   scenarios: { rate: number; students: number; profit: number; ladderProfit: number }[];
+  /** New follows minus unfollows. */
+  netFollows: number;
+  /** Ads Manager details; null when the report didn't have them. */
+  linkClicks: number | null;
+  linkCtr: number | null;
+  costPerClick: number | null;
+  clicksAll: number | null;
+  ctrAll: number | null;
+  cpm: number | null;
+  frequency: number | null;
+  costPerVisit: number | null;
+  engagements: number | null;
+  igFollows: number | null;
+  fbLikes: number | null;
+  /** Share of all new follows that Meta credits to the ads. */
+  creditedShare: number | null;
+  /** The ads before this campaign: cost per new follower, and how many times better this campaign is. */
+  previous: { label: string; spend: number; follows: number; costPerFollower: number; timesBetter: number | null } | null;
+  /** Growth since before any ads ran. */
+  sinceBeforeAds: { total: number; growth: number } | null;
   /** New follows a day before the campaign and during it, from the daily numbers. */
   pace: {
     before: { start: ISODate; end: ISODate; days: number } | null;
@@ -43,8 +64,9 @@ export interface FollowerSummary {
 
 export function summarizeFollowers(f: FollowerCampaign, settings: Settings): FollowerSummary {
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-  const spend = f.adSpend ?? sum(f.ads.map((a) => a.spend));
-  const adFollows = sum(f.ads.map((a) => a.follows));
+  const st = f.adStats ?? null;
+  const spend = st?.spend ?? f.adSpend ?? sum(f.ads.map((a) => a.spend));
+  const adFollows = st?.followsCredited ?? sum(f.ads.map((a) => a.follows));
   const newFollows = sum(f.pages.map((p) => p.follows));
   const startTotal = sum(f.pages.map((p) => p.startFollowers));
   const nowTotal = sum(f.pages.map((p) => p.nowFollowers));
@@ -53,19 +75,25 @@ export function summarizeFollowers(f: FollowerCampaign, settings: Settings): Fol
   const unfollows = known(f.pages.map((p) => p.unfollows));
   const profitPerStudent = settings.prices.Basic * settings.profitMargin;
   const breakEvenStudents = spend && profitPerStudent ? Math.ceil(spend / profitPerStudent - 1e-9) : null;
+  const adViews = st?.impressions ?? sum(f.ads.map((a) => a.views));
+  const visits = st?.visits ?? sum(f.ads.map((a) => a.profileVisits));
+  const ratio = (a: number | null | undefined, b: number | null | undefined) => (a != null && b ? a / b : null);
+  const costPerFollower = newFollows ? spend / newFollows : null;
+  const prev = f.previous && f.previous.follows ? { ...f.previous, costPerFollower: f.previous.spend / f.previous.follows } : null;
+  const beforeTotal = f.beforeAds ? f.beforeAds.instagram + f.beforeAds.facebook : null;
   return {
     days: Math.max(1, daysBetween(f.start, f.asOf)),
     spend,
     adFollows,
-    adViews: sum(f.ads.map((a) => a.views)),
-    adReach: f.adReach ?? null,
-    profileVisits: sum(f.ads.map((a) => a.profileVisits)),
+    adViews,
+    adReach: st?.reach ?? f.adReach ?? null,
+    profileVisits: visits,
     newFollows,
     unfollows: unfollows.length ? sum(unfollows) : null,
     startTotal,
     nowTotal,
     growth: startTotal ? nowTotal / startTotal - 1 : null,
-    costPerFollower: newFollows ? spend / newFollows : null,
+    costPerFollower,
     costPerAdFollower: adFollows ? spend / adFollows : null,
     messagers: messages.length ? sum(messages) : null,
     profitPerStudent,
@@ -76,6 +104,21 @@ export function summarizeFollowers(f: FollowerCampaign, settings: Settings): Fol
       return { rate, students, profit: students * profitPerStudent, ladderProfit: students * f.ladderPrice * settings.profitMargin };
     }),
     pace: paceOf(f),
+    netFollows: newFollows - (unfollows.length ? sum(unfollows) : 0),
+    linkClicks: st?.linkClicks ?? null,
+    linkCtr: ratio(st?.linkClicks, st?.impressions),
+    costPerClick: st?.linkClicks ? spend / st.linkClicks : null,
+    clicksAll: st?.clicksAll ?? null,
+    ctrAll: ratio(st?.clicksAll, st?.impressions),
+    cpm: adViews ? (spend / adViews) * 1000 : null,
+    frequency: st?.frequency ?? ratio(st?.impressions, st?.reach),
+    costPerVisit: visits ? spend / visits : null,
+    engagements: st?.engagements ?? null,
+    igFollows: st?.igFollows ?? null,
+    fbLikes: st?.fbLikes ?? null,
+    creditedShare: st?.followsCredited != null && newFollows ? st.followsCredited / newFollows : null,
+    previous: prev ? { ...prev, timesBetter: costPerFollower ? prev.costPerFollower / costPerFollower : null } : null,
+    sinceBeforeAds: beforeTotal ? { total: beforeTotal, growth: nowTotal / beforeTotal - 1 } : null,
   };
 }
 
@@ -114,6 +157,14 @@ export const FIRST_SEED_TIME = '2026-11-10T19:09:00.000Z';
 export const NOV_11_TIME = '2026-11-12T20:00:00.000Z';
 /** When the Nov 1–18 data pack was pulled (about 1:15pm Pacific). */
 export const NOV_18_TIME = '2026-11-18T21:15:00.000Z';
+/** When the November final report was pulled (about 1am Pacific, Dec 1). */
+export const NOV_30_TIME = '2026-12-01T09:00:00.000Z';
+
+/** Short names PMT sees for ads that arrived in reports, by their Ads Manager name. */
+const FRIENDLY: Record<string, string> = {
+  'Learn right way V2 staging hi': 'Learn to ride the right way (V2, new photo)',
+  'Learn right way V3 white helmet': 'Learn to ride the right way (V3, white helmet)',
+};
 
 /** Each first ad's name in Ads Manager, so uploaded reports find it. */
 const META_NAMES: Record<string, string> = {
@@ -136,6 +187,13 @@ export function upgradeFollowers(f: FollowerCampaign): FollowerCampaign {
   const newId = () => `fad-new-${++n}`;
   if (next.updatedAt === FIRST_SEED_TIME) next = { ...applyFollowerReport(next, NOV_11_REPORT, newId), updatedAt: NOV_11_TIME };
   if (next.updatedAt === NOV_11_TIME) next = { ...applyFollowerReport(next, NOV_18_REPORT, newId), updatedAt: NOV_18_TIME };
+  if (next.updatedAt === NOV_18_TIME) {
+    next = { ...applyFollowerReport(next, NOV_30_REPORT, newId), updatedAt: NOV_30_TIME };
+    next.ads = next.ads.map((a) => (a.metaName && FRIENDLY[a.metaName] && a.name === friendlyAdName(a.metaName) ? { ...a, name: FRIENDLY[a.metaName] } : a));
+  }
+  // Newer wording replaces the first text, unless it was already edited.
+  if (next.whyHtml === SEED_WHY) next = { ...next, whyHtml: WHY };
+  if (next.nextHtml === SEED_NEXT) next = { ...next, nextHtml: NEXT };
   // The real questions replace the first placeholders, unless those were already edited.
   if (JSON.stringify(next.questions) === JSON.stringify(FIRST_SEED_QUESTIONS)) next = { ...next, questions: SEED_QUESTIONS };
   return next;
@@ -231,4 +289,29 @@ const SEED_NEXT = `<h3>Our plan for the next two weeks</h3>
 <li>Add "Instagram" and "Facebook" to the "How did you hear about us?" question when people book.</li>
 <li>Finish the Meta Pixel sign-up tracking, so bookings can be traced back to the ads.</li>
 <li>Note every message conversation that turns into a booking.</li>
+</ul>`;
+
+const WHY = `<p><strong>Why follower ads, instead of sending people straight to the website?</strong> Most people who see an ad on Facebook or Instagram aren't ready to book a class that day. When an ad sends a stranger to a booking page before they're ready, they leave, and the money spent reaching them is gone. Follower ads cast a net instead: the ad asks for a follow, and PMT keeps the person.</p>
+<ol>
+<li><strong>Only local, interested people.</strong> The ads only run within about 50 miles of PMT's ranges, and Meta shows them to people interested in riding. These followers aren't random accounts around the world; they're riders and riders-to-be who can take a class.</li>
+<li><strong>The pages earn the follow.</strong> The profiles were rebuilt (bio, photo, branding, clear messaging), and new posts, reels and Stories go out every day, so a visitor has a reason to follow.</li>
+<li><strong>Followers can be reached again and again, for free.</strong> Every post about open seats, new dates, gift certificates or riding tips reaches them without paying for another ad.</li>
+<li><strong>Trust builds over time.</strong> Seeing real students, coaches and classes week after week helps a nervous first-timer get to know, like and trust PMT. When they're ready, PMT is who they call.</li>
+<li><strong>The warmest audience to advertise to.</strong> Meta can show class offers to people who already follow PMT. Warm audiences typically book far more often than strangers (industry benchmarks: 5–15% versus 1–3%).</li>
+<li><strong>Keep training.</strong> The message to every follower: don't stop at the license. Basic, then Intermediate, ARC, Track ARC and Ride to Mastery. A follower becomes a student, and a student becomes a lifelong student, worth many classes instead of one.</li>
+</ol>`;
+
+const NEXT = `<h3>Our plan for December and January</h3>
+<ol>
+<li><strong>Keep the follower ads running</strong> at about $21 a day.</li>
+<li><strong>Lead with the winning image.</strong> The new "Learn to ride the right way" photo (V2) turned the most visits into follows. We'll keep testing fresh versions of it and pause what doesn't work, like ad1 and V3 in November.</li>
+<li><strong>Give parents their own ad.</strong> The "Is your kid asking to ride?" ad had the best click-through rate. Its own ad set lets it get its own budget.</li>
+<li><strong>Answer every comment and message within a few hours</strong>, and follow up with everyone who asked about a class.</li>
+<li><strong>Nurture the followers</strong> with open seats by range, student wins, real coaches on camera and the "keep training" message, so followers turn into students.</li>
+</ol>
+<h3>Counting the followers who become students</h3>
+<ul>
+<li>Add "Instagram" and "Facebook" to the "How did you hear about us?" question when people book.</li>
+<li>Check the people who asked about a class against PMT's bookings.</li>
+<li>Finish the Meta Pixel sign-up tracking, so bookings can be traced back to the ads.</li>
 </ul>`;

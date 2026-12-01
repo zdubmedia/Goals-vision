@@ -1,0 +1,667 @@
+// Part 2 of the follower dashboard: what the ads and the daily content did for the pages.
+
+import { useMemo, useState } from 'react';
+import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { addDays, fmtDate, fmtRange } from '../../lib/dates';
+import { PLATFORM_LABEL, type summarizeFollowers } from '../../lib/followers';
+import { compact, int, money, pct } from '../../lib/format';
+import type { TermKey } from '../../lib/glossary';
+import type { FollowerCampaign, FollowerPage, Lead, PageMetric, Platform } from '../../lib/types';
+import { Icon } from '../../ui/Icon';
+import { Badge, Card, cx, Delta, Section } from '../../ui/ui';
+import type { SectionProps } from '../Dashboard';
+import { sanitize } from '../sections/Insights';
+import { RankBars, SegBar, Stat } from './bits';
+
+type Summary = ReturnType<typeof summarizeFollowers>;
+type Colors = SectionProps['colors'];
+
+const byPlatform = (pages: FollowerPage[]) => [...pages].sort((a, b) => (a.platform === 'instagram' ? -1 : b.platform === 'instagram' ? 1 : 0));
+const platColor = (p: Platform, colors: Colors) => (p === 'instagram' ? colors.accent : colors.loc[0]);
+
+// ---------- Follower growth ----------
+
+export function GrowthSection({ f, s, colors, short }: { f: FollowerCampaign; s: Summary; colors: Colors; short: string }) {
+  const pages = byPlatform(f.pages);
+  const pace = f.pace ?? [];
+  return (
+    <Section
+      id="f-growth"
+      title="Follower growth"
+      subtitle={`Followers on ${fmtDate(f.start)} and on ${fmtDate(f.countedOn ?? f.asOf)}, and new follows from any source.`}
+    >
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {pages.map((p) => (
+          <PageCard key={p.platform} p={p} color={platColor(p.platform, colors)} />
+        ))}
+      </div>
+      {s.sinceBeforeAds && (
+        <p className="mt-3 text-sm text-ink2">
+          Before any ads, {short} had about <strong className="text-ink">{int(s.sinceBeforeAds.total)}</strong> followers. Now it's{' '}
+          <strong className="text-ink">{int(s.nowTotal)}</strong>, up <strong className="text-ink">{pct(s.sinceBeforeAds.growth, 0)}</strong>.
+        </p>
+      )}
+      {pace.length > 1 && (
+        <Card className="mt-4">
+          <p className="text-sm font-semibold text-ink2">New followers a day, Instagram and Facebook together</p>
+          <div className="mt-3">
+            <RankBars
+              label="New followers a day"
+              color={colors.accent}
+              quiet={colors.mutedMark}
+              rows={pace.map((p, i) => ({ label: p.label, value: p.perDay, shown: p.perDay.toFixed(1), strong: i === pace.length - 1 }))}
+            />
+          </div>
+          {pace[0].perDay > 0 && (
+            <p className="mt-3 text-sm text-ink2">
+              That's about <strong className="text-ink">{Math.round(pace[pace.length - 1].perDay / pace[0].perDay)} times</strong> as many new followers a day as before
+              any ads.
+            </p>
+          )}
+        </Card>
+      )}
+      {(f.daily?.length ?? 0) >= 3 ? <FollowsPerDay f={f} colors={colors} /> : <GrowthChart f={f} colors={colors} />}
+    </Section>
+  );
+}
+
+function PageCard({ p, color }: { p: FollowerPage; color: string }) {
+  const gained = p.nowFollowers - p.startFollowers;
+  return (
+    <Card>
+      <p className="flex items-center gap-2 font-semibold">
+        <span aria-hidden className="h-3 w-3 rounded-full" style={{ background: color }} /> {PLATFORM_LABEL[p.platform]}
+      </p>
+      <div className="mt-3 flex items-end gap-3">
+        <p className="tabular text-xl text-ink2">{int(p.startFollowers)}</p>
+        <Icon name="chevron" className="mb-1.5 h-5 w-5 -rotate-90 text-muted" />
+        <p className="tabular text-4xl font-semibold leading-none">{int(p.nowFollowers)}</p>
+        <span className="mb-1 text-sm font-semibold text-goodink">
+          {gained >= 0 ? '+' : '−'}
+          {int(Math.abs(gained))}
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-muted">
+        {int(p.follows)} new follow{p.follows === 1 ? '' : 's'}
+        {p.unfollows === null ? '' : p.unfollows > 0 ? `, ${int(p.unfollows)} unfollowed` : ', nobody unfollowed'}
+      </p>
+      {p.change?.follows !== undefined && (
+        <p className="mt-2">
+          <Delta value={p.change.follows} vs="the month before" />
+        </p>
+      )}
+    </Card>
+  );
+}
+
+function FollowsPerDay({ f, colors }: { f: FollowerCampaign; colors: Colors }) {
+  // From the no-ads stretch (or a month before the campaign) to the latest day.
+  const from = f.baseline?.start ?? addDays(f.start, -31);
+  const data = (f.daily ?? []).filter((d) => d.date >= from && d.date <= f.asOf);
+  const last = data[data.length - 1]?.date;
+  const inData = (d: string) => data.find((x) => x.date >= d)?.date;
+  return (
+    <Card className="mt-4">
+      <p className="text-sm font-semibold text-ink2">New follows per day</p>
+      <div className="mt-2 h-56">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 16, right: 12, left: -18, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke={colors.grid} />
+            {(f.adPeriods ?? [])
+              .filter((p) => p.end >= from && p.start <= f.asOf)
+              .map((p) => (
+                <ReferenceArea key={p.start} x1={inData(p.start)} x2={data.filter((d) => d.date <= p.end).pop()?.date} fill={colors.mutedMark} fillOpacity={0.25} />
+              ))}
+            {last && last >= f.start && <ReferenceArea x1={data.find((d) => d.date >= f.start)?.date} x2={last} fill={colors.accentSoft} fillOpacity={0.9} />}
+            <XAxis dataKey="date" tickFormatter={(d) => fmtDate(d)} stroke={colors.axis} fontSize={11} tickLine={false} minTickGap={20} />
+            <YAxis stroke={colors.axis} fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} />
+            <Tooltip labelFormatter={(d: string) => fmtDate(d, true)} formatter={(v: number, k: string) => [int(v), k === 'instagram' ? 'Instagram' : 'Facebook']} />
+            <Line type="monotone" dataKey="instagram" stroke={colors.accent} strokeWidth={2} dot={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey="facebook" stroke={colors.loc[0]} strokeWidth={2} dot={false} isAnimationActive={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="mt-1 flex flex-wrap gap-4 text-xs text-ink2">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-0.5 w-4" style={{ background: colors.accent }} /> Instagram
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-0.5 w-4" style={{ background: colors.loc[0] }} /> Facebook
+        </span>
+        {(f.adPeriods ?? [])
+          .filter((p) => p.end >= from && p.start <= f.asOf)
+          .map((p) => (
+            <span key={p.start} className="inline-flex items-center gap-1.5">
+              <span className="inline-block h-3 w-4 rounded-sm" style={{ background: colors.mutedMark, opacity: 0.4 }} /> {p.label}
+            </span>
+          ))}
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block h-3 w-4 rounded-sm" style={{ background: colors.accentSoft }} /> Follower ads running
+        </span>
+      </div>
+      <p className="mt-2 text-xs text-muted">New follows from any source, not only the ads.</p>
+    </Card>
+  );
+}
+
+function GrowthChart({ f, colors }: { f: FollowerCampaign; colors: Colors }) {
+  const data = useMemo(() => [...f.history].sort((a, b) => (a.date < b.date ? -1 : 1)), [f.history]);
+  // Two points only make a straight line; the cards above already say it.
+  if (data.length < 3) return null;
+  return (
+    <Card className="mt-4">
+      <p className="text-sm font-semibold text-ink2">Followers over time</p>
+      <div className="mt-2 h-56">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 10, right: 12, left: -12, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke={colors.grid} />
+            <XAxis dataKey="date" tickFormatter={(d) => fmtDate(d)} stroke={colors.axis} fontSize={11} tickLine={false} minTickGap={16} />
+            <YAxis stroke={colors.axis} fontSize={11} tickLine={false} axisLine={false} allowDecimals={false} domain={['dataMin - 20', 'dataMax + 20']} />
+            <Tooltip labelFormatter={(d: string) => fmtDate(d, true)} formatter={(v: number, k: string) => [int(v), k === 'instagram' ? 'Instagram' : 'Facebook']} />
+            <Line type="monotone" dataKey="instagram" stroke={colors.accent} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+            <Line type="monotone" dataKey="facebook" stroke={colors.loc[0]} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </Card>
+  );
+}
+
+// ---------- Reach and engagement ----------
+
+const REACH_ROWS: { key: PageMetric; label: string; term?: TermKey; get: (p: FollowerPage) => number | null | undefined }[] = [
+  { key: 'views', label: 'Views', get: (p) => p.views },
+  { key: 'reach', label: 'People reached', term: 'reach', get: (p) => p.reach },
+  { key: 'interactions', label: 'Engagement', term: 'interactions', get: (p) => p.interactions },
+  { key: 'visits', label: 'Profile and Page visits', term: 'profileVisits', get: (p) => p.visits },
+  { key: 'linkClicks', label: 'Link clicks', term: 'linkTaps', get: (p) => p.linkClicks },
+  { key: 'messagers', label: 'People who messaged', term: 'messagers', get: (p) => p.messagers },
+];
+
+/** Both pages together, and the change against the 30 days before (rebuilt from each page's own change). */
+function combined(pages: FollowerPage[], row: (typeof REACH_ROWS)[number]) {
+  const vals = pages.map((p) => ({ now: row.get(p), ch: p.change?.[row.key] }));
+  const known = vals.filter((v): v is { now: number; ch: number | undefined } => v.now !== null && v.now !== undefined);
+  if (!known.length) return null;
+  const now = known.reduce((n, v) => n + v.now, 0);
+  const withChange = known.filter((v): v is { now: number; ch: number } => v.ch !== undefined && v.ch > -1);
+  const before = withChange.reduce((n, v) => n + v.now / (1 + v.ch), 0);
+  const nowWithChange = withChange.reduce((n, v) => n + v.now, 0);
+  return { now, change: withChange.length === known.length && before > 0 ? nowWithChange / before - 1 : null };
+}
+
+export function ReachSection({ f, short }: { f: FollowerCampaign; short: string }) {
+  const pages = byPlatform(f.pages);
+  const rows = REACH_ROWS.map((r) => ({ ...r, total: combined(pages, r) })).filter((r) => r.total && r.total.now > 0);
+  if (rows.length < 2) return null;
+  const hasChange = rows.some((r) => r.total!.change !== null);
+  return (
+    <Section
+      id="f-reach"
+      title="Reach and engagement"
+      subtitle={`Everything that happened on ${short}'s Instagram and Facebook, ${fmtRange({ start: f.start, end: f.asOf }, false)}: the ads plus the daily posts, reels and stories.`}
+    >
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        {rows.map((r) => (
+          <Stat
+            key={r.key}
+            label={r.label}
+            term={r.term}
+            value={compact(r.total!.now)}
+            delta={r.total!.change !== null ? <Delta value={r.total!.change} vs="the month before" /> : undefined}
+            note={pages
+              .filter((p) => r.get(p) != null)
+              .map((p) => `${PLATFORM_LABEL[p.platform]} ${compact(r.get(p))}`)
+              .join(' · ')}
+          />
+        ))}
+      </div>
+      {hasChange && (
+        <p className="mt-3 text-xs text-muted">
+          Changes are Meta's own, against the 30 days before. Those days already had {f.previous ? `the ${f.previous.label}` : 'some ads'} running, so the jump from no
+          ads at all is even bigger.
+        </p>
+      )}
+    </Section>
+  );
+}
+
+// ---------- What we posted ----------
+
+export function ContentSection({ f, colors, short }: { f: FollowerCampaign; colors: Colors; short: string }) {
+  const c = f.content;
+  if (!c) return null;
+  const posts = c.feedPosts ?? (c.reels ?? 0) + (c.carousels ?? 0) + (c.photos ?? 0);
+  const reactions = [c.likes, c.comments, c.shares, c.saves].reduce<number>((n, v) => n + (v ?? 0), 0);
+  const kinds = [
+    { label: 'Reels', value: c.reels ?? 0, color: colors.accent },
+    { label: 'Carousels', value: c.carousels ?? 0, color: colors.loc[0], text: '#fff' },
+    { label: 'Photos', value: c.photos ?? 0, color: colors.loc[2] },
+  ].filter((k) => k.value > 0);
+  const top = c.top.filter((t) => t.views !== null).slice(0, 6);
+  const days = Math.max(1, Math.round((Date.parse(f.asOf) - Date.parse(f.start)) / 86_400_000) + 1);
+  return (
+    <Section
+      id="f-content"
+      title="What we posted"
+      subtitle={`The ads bring people in. Daily content gives them a reason to stay, and to trust ${short} when they're ready to ride.`}
+    >
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Stat label="Posts and reels" value={int(posts)} note={`About ${(posts / days).toFixed(1)} a day`} />
+        <Stat label="Reels" value={int(c.reels)} note="Short videos, the format Instagram and Facebook push the most" />
+        <Stat label="Stories" value={int(c.stories)} note={c.stories ? `About ${(c.stories / days).toFixed(1)} a day` : undefined} />
+        <Stat
+          label="Reactions to the posts"
+          value={int(reactions)}
+          note={`${int(c.likes)} likes · ${int(c.comments)} comments · ${int(c.shares)} shares · ${int(c.saves)} saves`}
+        />
+      </div>
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr),minmax(0,1.4fr)] lg:items-start">
+        {kinds.length > 1 && (
+          <Card>
+            <p className="text-sm font-semibold">The {int(posts)} posts</p>
+            <div className="mt-3">
+              <SegBar label="Posts by type" parts={kinds} />
+            </div>
+            {c.onFacebook !== null && c.onInstagram !== null && (
+              <p className="mt-4 text-sm text-ink2">
+                {int(c.onInstagram)} went out on Instagram and {int(c.onFacebook)} on Facebook{c.both ? `, ${int(c.both)} of them on both` : ''}.
+              </p>
+            )}
+            <p className="mt-2 text-xs text-muted">Stories aren't in this count. They disappear after a day, so they're counted on their own.</p>
+          </Card>
+        )}
+        {top.length > 0 && (
+          <Card>
+            <p className="text-sm font-semibold">Most-watched posts</p>
+            <div className="mt-3">
+              <RankBars
+                label="Most-watched posts, by views"
+                color={colors.accent}
+                rows={top.map((t) => ({
+                  label: t.title,
+                  value: t.views ?? 0,
+                  shown: compact(t.views),
+                  sub: [t.type, fmtDate(t.date.slice(0, 10)), t.interactions !== null ? `${int(t.interactions)} likes, comments and shares` : null]
+                    .filter(Boolean)
+                    .join(' · '),
+                }))}
+              />
+            </div>
+          </Card>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+// ---------- People reaching out ----------
+
+const TEMPERATURE: Record<string, { label: string; tone: 'accent' | 'gold' | 'neutral' }> = {
+  Hot: { label: 'Ready to sign up', tone: 'accent' },
+  Warm: { label: 'Interested', tone: 'gold' },
+  Early: { label: 'Just looking', tone: 'neutral' },
+};
+const tempOf = (t: string) => TEMPERATURE[t] ?? { label: t, tone: 'neutral' as const };
+
+export function LeadsSection({ f, s, colors, short, admin }: { f: FollowerCampaign; s: Summary; colors: Colors; short: string; admin: boolean }) {
+  const [all, setAll] = useState(false);
+  const leads = f.leads;
+  if (!leads && !f.questions.length && s.messagers === null) return null;
+  if (!leads) return <OldMessages f={f} s={s} short={short} />;
+  const segColor: Record<string, { color: string; text?: string }> = {
+    Hot: { color: colors.accent },
+    Warm: { color: colors.loc[2] },
+    Early: { color: colors.mutedMark, text: colors.ink },
+  };
+  const temps = Object.entries(leads.byTemperature).map(([k, v]) => ({
+    label: tempOf(k).label,
+    value: v,
+    ...(segColor[k] ?? { color: colors.mutedMark, text: colors.ink }),
+  }));
+  const order = (l: Lead) => ['Hot', 'Warm', 'Early'].indexOf(l.temperature);
+  const people = [...leads.people].sort((a, b) => order(a) - order(b));
+  const shown = all ? people : people.slice(0, 6);
+  return (
+    <Section
+      id="f-messages"
+      title="People reaching out"
+      subtitle={`Every message and comment from someone asking about a class. These are the followers on their way to becoming students.`}
+    >
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.1fr),minmax(0,1fr)] lg:items-start">
+        <Card>
+          <div className="flex items-end gap-3">
+            <p className="text-6xl font-semibold leading-none">{int(leads.total)}</p>
+            <p className="pb-1 text-sm text-ink2">people asked {short} about a class</p>
+          </div>
+          {temps.length > 0 && (
+            <div className="mt-4">
+              <SegBar label="How close they are to booking" parts={temps} />
+            </div>
+          )}
+          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3 text-sm">
+            {leads.viaDm !== null && (
+              <div>
+                <dt className="text-xs text-muted">By direct message</dt>
+                <dd className="text-xl font-semibold">{int(leads.viaDm)}</dd>
+              </div>
+            )}
+            {leads.viaComment !== null && (
+              <div>
+                <dt className="text-xs text-muted">In the comments</dt>
+                <dd className="text-xl font-semibold">{int(leads.viaComment)}</dd>
+              </div>
+            )}
+            {leads.askedLicense !== null && (
+              <div>
+                <dt className="text-xs text-muted">Asked about getting their license</dt>
+                <dd className="text-xl font-semibold">{int(leads.askedLicense)}</dd>
+              </div>
+            )}
+            {leads.givenLink !== null && (
+              <div>
+                <dt className="text-xs text-muted">Sent class dates or a booking link</dt>
+                <dd className="text-xl font-semibold">{int(leads.givenLink)}</dd>
+              </div>
+            )}
+          </dl>
+        </Card>
+        <div className="space-y-4">
+          {leads.rangeDemand.length > 0 && (
+            <Card>
+              <p className="text-sm font-semibold">Ranges they asked about</p>
+              <div className="mt-3">
+                <RankBars label="Ranges people asked about" color={colors.loc[0]} rows={leads.rangeDemand.map((r) => ({ label: r.range, value: r.count }))} />
+              </div>
+            </Card>
+          )}
+          {leads.topQuestions.length > 0 && (
+            <Card>
+              <p className="text-sm font-semibold">What they ask most</p>
+              <ul className="mt-2 space-y-1.5">
+                {leads.topQuestions.map((q) => (
+                  <li key={q} className="flex items-start gap-2 text-sm">
+                    <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-accentink" /> {q}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      {people.length > 0 && (
+        <>
+          <p className="mt-6 text-sm font-semibold">The conversations</p>
+          <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {shown.map((l, i) => (
+              <LeadCard key={`${l.name}-${i}`} l={l} admin={admin} />
+            ))}
+          </div>
+          {people.length > 6 && (
+            <button type="button" onClick={() => setAll(!all)} className="focus-ring mt-3 rounded text-sm font-semibold text-accentink hover:underline">
+              {all ? 'Show fewer' : `Show all ${people.length}`}
+            </button>
+          )}
+        </>
+      )}
+
+      {leads.goodSigns.length > 0 && (
+        <Card className="mt-4">
+          <p className="text-sm font-semibold">Good signs</p>
+          <ul className="mt-2 space-y-1.5">
+            {leads.goodSigns.map((g) => (
+              <li key={g} className="flex items-start gap-2 text-sm">
+                <Icon name="star" className="mt-0.5 h-4 w-4 shrink-0 text-accentink" /> {g}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {admin && f.inbox && <InboxCard f={f} short={short} />}
+    </Section>
+  );
+}
+
+function LeadCard({ l, admin }: { l: Lead; admin: boolean }) {
+  const t = tempOf(l.temperature);
+  const where = [l.range || l.from, l.interest].filter(Boolean).join(' · ');
+  return (
+    <Card className="flex flex-col gap-2">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-semibold leading-snug">{l.name}</p>
+          <p className="text-xs text-muted">{[l.source === 'DM' ? `Message on ${l.platform}` : `Comment on ${l.platform}`, l.date].filter(Boolean).join(' · ')}</p>
+        </div>
+        <div className="flex flex-col items-end gap-1">
+          <Badge tone={t.tone}>{t.label}</Badge>
+          {admin && l.followUp && (
+            <Badge tone="warn" icon="alert">
+              Follow up
+            </Badge>
+          )}
+        </div>
+      </div>
+      {where && <p className="text-xs font-semibold text-ink2">{where}</p>}
+      {l.asked && <p className="text-sm">{l.asked}</p>}
+      {l.outcome && (
+        <p className="border-l-2 border-line pl-2 text-xs text-ink2">
+          <span className="font-semibold">Answer: </span>
+          {l.outcome}
+        </p>
+      )}
+    </Card>
+  );
+}
+
+/** Response rates and loose ends. Only the admin sees this. */
+function InboxCard({ f, short }: { f: FollowerCampaign; short: string }) {
+  const inbox = f.inbox!;
+  return (
+    <Card className="mt-4 !border-warn/70">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold">Inbox check</p>
+        <Badge tone="neutral" icon="eyeOff">
+          Only you see this, not {short}
+        </Badge>
+      </div>
+      {inbox.platforms.length > 0 && (
+        <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+          {inbox.platforms.map((p) => (
+            <div key={p.platform} className="contents">
+              <div>
+                <dt className="text-xs text-muted">{PLATFORM_LABEL[p.platform]} response rate</dt>
+                <dd className="font-semibold">{pct(p.responseRate, 0)}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">{PLATFORM_LABEL[p.platform]} response time</dt>
+                <dd className="font-semibold">{p.responseTime || '—'}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+      )}
+      {inbox.notes.length > 0 && (
+        <ul className="mt-3 space-y-1 border-t border-line pt-3 text-sm text-ink2">
+          {inbox.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** Before the conversations were logged: the message count and the questions. */
+function OldMessages({ f, s, short }: { f: FollowerCampaign; s: Summary; short: string }) {
+  const pages = byPlatform(f.pages).filter((p) => p.messagers !== null);
+  return (
+    <Section id="f-messages" title="People reaching out" subtitle="Questions in messages and comments show who's getting close to booking.">
+      <Card>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-[auto,minmax(0,1fr)]">
+          {s.messagers !== null && (
+            <div>
+              <p className="text-5xl font-semibold leading-none">{int(s.messagers)}</p>
+              <p className="mt-1 text-sm text-ink2">people messaged {short}</p>
+              <p className="mt-1 text-xs text-muted">{pages.map((p) => `${PLATFORM_LABEL[p.platform]} ${p.messagers}`).join(' · ')}</p>
+            </div>
+          )}
+          {f.questions.length > 0 && (
+            <div>
+              <p className="text-sm font-semibold">What people are asking</p>
+              <ul className="mt-2 space-y-1.5">
+                {f.questions.map((q) => (
+                  <li key={q} className="flex items-start gap-2 text-[15px]">
+                    <Icon name="info" className="mt-1 h-4 w-4 shrink-0 text-accentink" /> {q}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </Card>
+    </Section>
+  );
+}
+
+// ---------- Where followers live ----------
+
+export function WhereSection({ f, short }: { f: FollowerCampaign; short: string }) {
+  const pages = byPlatform(f.pages);
+  const mix = f.followerMix ?? {};
+  return (
+    <Section id="f-where" title={`All ${f.locations.length} ranges`} subtitle={f.areaNote}>
+      <Card>
+        <ul className="flex flex-wrap gap-2">
+          {f.locations.map((l) => (
+            <li key={l} className="rounded-full bg-surface2 px-3 py-1 text-sm font-semibold">
+              {l}
+            </li>
+          ))}
+        </ul>
+        {pages.some((p) => p.topCities.length || mix[p.platform]) && (
+          <>
+            <p className="mt-5 text-sm font-semibold">Where {short}'s followers live</p>
+            <div className="mt-2 grid grid-cols-1 gap-5 sm:grid-cols-2">
+              {pages.map((p) => {
+                const m = mix[p.platform];
+                if (!p.topCities.length && !m) return null;
+                return (
+                  <div key={p.platform}>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">{PLATFORM_LABEL[p.platform]}</p>
+                    {m && (
+                      <p className="mt-1 text-sm text-ink2">
+                        {[m.us !== null ? `${pct(m.us, 0)} in the US` : null, m.men !== null ? `${pct(m.men, 0)} men` : null].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+                    {p.topCities.length > 0 && (
+                      <ul className="mt-1.5 space-y-1">
+                        {p.topCities.map((c) => (
+                          <li key={c.city} className="flex justify-between gap-3 text-sm">
+                            <span>{c.city}</span>
+                            <span className="tabular text-ink2">{pct(c.share, 1)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-xs text-muted">Share of all followers, from Meta. The ads only run near the ranges, so new followers are local riders.</p>
+          </>
+        )}
+      </Card>
+    </Section>
+  );
+}
+
+// ---------- Why followers matter ----------
+
+const JOURNEY = [
+  { title: 'Sees an ad', text: 'A local rider who has never heard of PMT.' },
+  { title: 'Follows', text: 'Cheap to reach, and free to reach again.' },
+  { title: 'Gets to know PMT', text: 'Daily reels, posts and stories build trust.' },
+  { title: 'Books a class', text: 'When they are ready, PMT is who they know.' },
+  { title: 'Keeps training', text: 'Intermediate, ARC, track days. A student for life.' },
+];
+
+export function WhySection({ f, s, short, settings }: { f: FollowerCampaign; s: Summary; short: string; settings: SectionProps['state']['settings'] }) {
+  return (
+    <Section
+      id="f-why"
+      title="Why followers matter"
+      subtitle="Most people don't book the first time they see an ad. Followers are the net that catches them until they're ready."
+    >
+      <ol className="grid grid-cols-1 gap-2 sm:grid-cols-5">
+        {JOURNEY.map((j, i) => (
+          <li key={j.title} className={cx('rounded-lg p-3', i === 1 ? 'bg-accent/10 ring-1 ring-inset ring-accent/30' : 'bg-surface2')}>
+            <p className="text-xs font-semibold text-muted">Step {i + 1}</p>
+            <p className="font-semibold">{j.title}</p>
+            <p className="mt-0.5 text-xs text-ink2">{j.text}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.3fr),minmax(0,1fr)] lg:items-start">
+        <Card>
+          <div className="prose-insights text-[15px]" dangerouslySetInnerHTML={{ __html: sanitize(f.whyHtml) }} />
+        </Card>
+        <ValueCard s={s} short={short} marginPct={Math.round(settings.profitMargin * 1000) / 10} price={settings.prices.Basic} />
+      </div>
+    </Section>
+  );
+}
+
+function ValueCard({ s, short, marginPct, price }: { s: Summary; short: string; marginPct: number; price: number }) {
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="rounded-lg bg-gold/15 p-4">
+        <p className="text-sm text-ink2">What it takes to pay for the ads</p>
+        <p className="mt-1 text-lg font-semibold leading-snug">
+          Each student is about <span className="text-accentink">{money(s.profitPerStudent)}</span> of profit for {short} ({marginPct}% of {money(price, 0)}).{' '}
+          {s.breakEvenStudents !== null && (
+            <>
+              The {money(s.spend)} spent is covered by{' '}
+              <span className="text-accentink">
+                {s.breakEvenStudents} student{s.breakEvenStudents === 1 ? '' : 's'}
+              </span>
+              {s.breakEvenShare !== null && <>, about 1 in {Math.max(1, Math.round(1 / s.breakEvenShare))} of the new followers booking</>}.
+            </>
+          )}
+        </p>
+      </div>
+      <div>
+        <p className="text-sm font-semibold">If some of the {int(s.newFollows)} new followers book a class</p>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs text-muted">
+                <th className="py-1 pr-2 font-semibold">Followers who book</th>
+                <th className="py-1 pr-2 text-right font-semibold">Students</th>
+                <th className="py-1 pr-2 text-right font-semibold">Profit, one class</th>
+                <th className="py-1 text-right font-semibold">If they keep training</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {s.scenarios.map((r) => (
+                <tr key={r.rate}>
+                  <td className="py-1.5 pr-2">
+                    {pct(r.rate, r.rate < 0.01 ? 1 : 0)} <span className="text-muted">(1 in {Math.round(1 / r.rate)})</span>
+                  </td>
+                  <td className="tabular py-1.5 pr-2 text-right">{r.students < 1 ? '<1' : Math.round(r.students)}</td>
+                  <td className="tabular py-1.5 pr-2 text-right">{money(r.profit, 0)}</td>
+                  <td className="tabular py-1.5 text-right font-semibold">{money(r.ladderProfit, 0)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-muted">
+          “Keep training” means Basic, then Intermediate and ARC Level 1. There’s no reliable published number for how many followers become students, so these are
+          what-ifs, not promises. Sign-up tracking will show {short}'s real rate.
+        </p>
+      </div>
+    </Card>
+  );
+}

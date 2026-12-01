@@ -1,6 +1,6 @@
-# PMT follower ads: weekly report guide
+# PMT follower ads: report guide
 
-How to pull the follower-ads numbers each week so they drop straight into the PMT dashboard (**Admin → Follower ads → Upload the weekly report**).
+How to pull the follower-ads and social numbers so they drop straight into the PMT dashboard (**Admin → Follower ads → Upload the report**).
 
 If Claude (or another AI assistant) pulls the report for you, give it this whole guide. The request to paste is at the bottom, and so is a short note you can save in Claude's memory or project instructions.
 
@@ -8,88 +8,55 @@ If Claude (or another AI assistant) pulls the report for you, give it this whole
 
 ## The short version
 
-1. **When:** once a week. Pull everything from the **campaign's start date through the latest day**. The dashboard shows totals for the whole campaign, not just the last week.
-2. **Ask Claude for the "dashboard data pack"** (request at the bottom): one **.zip** with a JSON file, CSV tables, an Excel workbook, a PDF and screenshots.
-3. **Upload:** Admin → Follower ads → drop the **.zip** (or its files) on the upload box → check the "Found" summary → **Use these numbers** → **Save**.
+1. **When:** at the end of each month (and mid-month if you want a check-in). Pull everything from the **campaign's start date through the latest day**. The dashboard shows totals for the whole campaign, not just the last week.
+2. **Ask Claude for the "dashboard data pack"** (request at the bottom). The November 2026 final pack is the model to copy:
+   - one **social report JSON** (`pmt_social_report_<month>_final.json`)
+   - the **Ads Manager CSV exports** (`pmt_meta_ads_<yyyy-mm>_*.csv`)
+   - a client summary and an internal creative breakdown (for you to read; the dashboard skips them)
+3. **Upload:** Admin → Follower ads → drop the **.zip** files (or the JSON and CSVs) on the upload box → check the "Found" summary → **Use these numbers** → **Save**.
 
-The upload box reads the **.zip**, **.json**, **.csv** and **.xlsx** files, several at once. **PDFs and screenshots are fine to include but are skipped**, because their numbers are already in the data files. Nothing changes for PMT until you press Save, and your text, questions, ad pictures and the show/hide switch are never touched by an upload.
-
----
-
-## What the data pack must contain
-
-The dashboard finds each table by its **column names**, so file names don't matter, but the column names do. The JSON file can hold all of these at once. The same tables as separate CSV files work too.
-
-### 1. Summary (JSON `summary`)
-
-| Field | Example | Meaning |
-|---|---|---|
-| `report_range` | `"2026-11-01 to 2026-11-18"` | Campaign start through the last day covered, as `YYYY-MM-DD to YYYY-MM-DD` |
-| `followers_now` | `{"facebook": 744, "instagram": 632}` | Lifetime followers on the day pulled |
-| `followers_start` | `{"facebook": 597, "instagram": 466}` | Followers when the campaign started (`followers_nov1` also works) |
-
-### 2. Page totals for the campaign dates (JSON `kpis`, or a CSV with `platform,metric,<value>`)
-
-One row per page and number. The value goes in the third column (any name, for example `nov_1_18`). Metric names the dashboard understands:
-
-| `metric` starts with… | Instagram | Facebook |
-|---|---|---|
-| `Followers` (lifetime total) | ✓ | ✓ |
-| `New follows` | ✓ | ✓ |
-| `Unfollows` | ✓ | ✓ |
-| `Views` | ✓ | ✓ |
-| `Reach` (IG) / `Viewers` (FB): use Meta's **deduplicated** total, never a sum of days | ✓ | ✓ |
-| `Content interactions` | ✓ | ✓ |
-| `Profile visits` (IG) / `Page visits` (FB) | ✓ | ✓ |
-| `Messaging contacts` (or `conversations started`) | ✓ | ✓ |
-
-`platform` is `Instagram` or `Facebook`.
-
-### 3. Daily numbers (JSON `daily`, or a CSV)
-
-Columns: `date` (`YYYY-MM-DD`), `period`, `fb_follows`, `ig_follows`, `partial_day` (`Yes` for an unfinished day; it's left out of the daily chart). Other daily columns (views, reach, …) are welcome.
-
-- Go back **at least 2 weeks before the campaign**, or further to include a stretch with **no ads at all**.
-- Label the days in `period` so the dashboard can tell them apart:
-  - the follower campaign's days: a label with the word **follower** (`November follower ads`)
-  - days with no ads at all: a label with **baseline** or **pre-ads** (`Baseline (pre-ads)`). Follows a day are compared with this stretch.
-  - other ad runs: a label with **ad run** or **ads** (`October ad run`). They're marked on the chart.
-  - quiet days after other ads: anything else, for example `Break (no ads)`.
-
-### 4. Ads Manager, campaigns (JSON `ads_campaigns`, or a CSV)
-
-Columns: `period`, `campaign`, `status`, `objective`, `result_type`, `results`, `reach`, `impressions`, `spend`, `ig_follows`, plus any others.
-
-- The follower campaign is recognized by its `result_type` / `objective` (**Profile and Page visits**, or follows).
-- Any other campaign in the same dates (a website-traffic ad, for example) is listed on the dashboard as "not counted here".
-- `period` names the month (`Nov 1-18`). Rows for other months (`Oct 1-31`) are ignored.
-- `ig_follows` is Ads Manager's **Instagram follows**. Business Suite's "Follows or likes" is a different number; don't use it.
-
-### 5. Ads Manager, each ad (JSON `ads_by_ad`, or a CSV)
-
-Columns: `period`, `ad` (the name **exactly** as in Ads Manager, for example `ad3 - Learn2Ride the right way`), `ad_set`, `result_type`, `results`, `reach`, `impressions`, `spend`, `ig_follows`.
-
-The dashboard matches ads by that exact name; a new name is added as a new ad. The ads' spend should add up to the campaign spend (within a few cents), or the upload warns you.
-
-### 6. Top cities (JSON `audience`, or a CSV)
-
-JSON: `audience.facebook.top_cities` and `audience.instagram.top_cities` as `[["San Jose, CA", 14.6], …]` (percent of followers). CSV: `platform,type,label,pct` with `type` = `top_city`.
-
-### Also fine to include (the dashboard ignores them)
-
-Posts, demographics by age and gender, period comparisons, charts, the PDF report and screenshots.
+The upload box reads **.zip**, **.json**, **.csv** and **.xlsx** files, several at once. **PDFs, Markdown, pictures and screenshots are fine to include but are skipped**, because their numbers are already in the data files. Nothing changes for PMT until you press Save. Uploads never touch your text, ad pictures or the show/hide switch.
 
 ---
 
-## Another option: the one-file CSV
+## What each part of the dashboard needs
 
-The dashboard also reads a single CSV with one row per number, in exactly these columns:
+The dashboard finds each table by its **column names**, so file names don't matter, but column names do. When the JSON and a CSV hold the same table, the JSON wins.
 
-```
-report_date,period_start,period_end,source,platform,level,campaign,campaign_id,ad_set,ad_set_id,ad,ad_id,date,breakdown_type,breakdown_value,metric,value,unit,note
-```
+### From the social report JSON
 
-The blank template (`follower-report-template.csv`, downloadable from the same page) has every row it needs. The data pack above is easier and gives the dashboard more (start followers, the no-ads comparison, top cities), so prefer the pack.
+| JSON key | What it feeds | Must have |
+|---|---|---|
+| `summary` | Dates, followers before/now, follows a day before vs. during the ads, content counts | `report_range` (`"2026-11-01 to 2026-11-30"`), `followers_now`, `followers_nov1` (or `followers_start`), `followers_before_oct_ads_est`, `follows_per_day`, `posts_published_nov`, `ads_nov.follower_campaign`, `ads_oct` |
+| `kpis` | Each page's month totals and the change against the 30 days before | `platform`, `metric`, `value`, `pct_change_vs_prior_30d` |
+| `daily` | Follows per day, and ad visits per day | `date`, `period`, `fb_follows`, `ig_follows`, `ad_profile_page_visits`, `partial_day` (`Yes` for an unfinished day) |
+| `ads_campaigns` | Which campaign is the follower campaign; others are "not counted" | `period`, `campaign`, `objective`/`result_type`, `spend` |
+| `ads_by_ad` | One card per ad | `ad` (name **exactly** as in Ads Manager), `status`, `launched`, `last_delivery`, `spend`, `visits`, `link_clicks`, `follows_or_likes` |
+| `ads_creative_phases` + `ads_phase_summary` | "What we tested": each stretch of the test, head to head | `phase`, `ad`, `spend`, `visits`, `ig_profile_visits`, `ig_follows` |
+| `content_nov` / `top_content` | "What we posted" and the most-watched posts | `date`, `type`, `platform`, `title`, `views`, `interactions` |
+| `audience` | Where followers live | `facebook`/`instagram` → `top_cities`, `gender`, `us_pct` |
+| `messages_leads` | "People reaching out" | `unique_interested_people`, `leads_by_temperature` (Hot / Warm / Early), `range_demand`, `top_questions`, `leads` (one row per person) |
+
+`kpis` metric names the dashboard understands (start of the name): `Followers`, `New follows`, `Unfollows`, `Views`, `Reach` (IG) / `Viewers` (FB), `Content interactions`, `Link clicks`, `Profile visits` (IG) / `Page visits` (FB), `Messaging contacts`. Reach and viewers must be Meta's **deduplicated** totals, never a sum of days.
+
+In `daily`, label each day's `period`: a label with **follower** for the follower campaign, **baseline** or **pre-ads** for days with no ads at all, and **ad run** / **ads** for other ad runs (they're shaded on the chart).
+
+In `messages_leads.leads`, shorten names to first name + last initial ("Travis B."). Each person has `name`, `temperature`, `source` (DM or Comment), `platform`, `date`, `range`, `interest`, `asked`, `outcome`, `follow_up` (true/false). **`follow_up`, `messaging_insights` and `dm_threads` notes are only shown to you, never to PMT.** An answer that says "no reply yet" is hidden from PMT too.
+
+### From the Ads Manager CSV exports
+
+Export from Ads Manager with a **Breakdown** column. Every file needs the columns `Level`, `Breakdown` and `Amount spent (USD)`; the dashboard reads them at campaign / ad set level:
+
+| File (any name) | `Breakdown` | What it feeds |
+|---|---|---|
+| `_adset_totals.csv` / `_ads.csv` | none | Spend, reach, ad views, how often people saw the ads, link clicks, click-through rate, all clicks, follows credited to the ads (`Follows or likes`), Instagram follows, Facebook likes, daily budget, each ad's status |
+| `_placement.csv` | placement | The placements table |
+| `_platform.csv` | platform | Facebook vs. Instagram |
+| `_age.csv` | age | New followers by age |
+| `_gender.csv` | gender | Men and women |
+| `_daily.csv`, `_ads_by_week.csv` | day / week | Backup for visits per day |
+
+The `_ALL_METRICS_long.csv`, region, hour-of-day and weekday files can come along in the zip; they're skipped.
 
 ---
 
@@ -97,22 +64,30 @@ The blank template (`follower-report-template.csv`, downloadable from the same p
 
 - [ ] The dates start on the campaign's start date. The upload warns you if they don't.
 - [ ] Reach / viewers are Meta's deduplicated totals, not a sum of daily numbers.
-- [ ] The ads' spend adds up to the follower campaign's spend.
-- [ ] Instagram follows from the ads (`ig_follows`) are no more than Instagram's new follows.
-- [ ] Followers now are higher than last week, or there's a reason they aren't.
+- [ ] The ads' spend adds up to the follower campaign's spend (within about 50 cents).
+- [ ] Ad names match Ads Manager exactly (a new name becomes a new ad card; add its picture under Ads).
+- [ ] Lead names are shortened, and anything internal is in `follow_up` / `messaging_insights`, not in `asked` or `outcome`.
+- [ ] Followers now are higher than last time, or there's a reason they aren't.
 
-After **Use these numbers**, look over the Follower ads page, then press **Save**.
+After **Use these numbers**, look over the Follower ads page on the Dashboard tab, then press **Save**.
+
+---
+
+## Another option: the one-file CSV
+
+The dashboard still reads the older single CSV with one row per number (`report_date,period_start,period_end,source,platform,level,…,metric,value,unit,note`, template: `follower-report-template.csv`). It only fills the basics (spend, follows, page totals), so prefer the data pack.
 
 ---
 
 ## Request to paste into Claude
 
-> Pull this week's PMT follower-ads report from Meta Business Suite (Insights: Results, Audience, Content) and Meta Ads Manager, following the "PMT follower ads: weekly report guide" (attached). Campaign: **[campaign name]**, started **[start date]**; cover the campaign start through today (mark today as a partial day). Give me a **dashboard data pack** as one .zip containing:
-> - a JSON file with `summary` (`report_range`, `followers_now`, `followers_start`), `kpis`, `daily` (with `period` labels: follower campaign days, a no-ads baseline stretch, other ad runs), `ads_campaigns`, `ads_by_ad` and `audience` (top cities)
-> - the same tables as CSV files, an Excel workbook, a short PDF summary, charts and the screenshots you used
+> Pull PMT's follower-ads and social report for **[month]** from Meta Business Suite (Insights: Results, Audience, Content, Inbox) and Meta Ads Manager, following the "PMT follower ads: report guide" (attached). Campaign: **[campaign name]**, started **[start date]**; cover the campaign start through **[end date]**. Deliver it in the same shape as the November 2026 final pack:
+> - `pmt_social_report_<month>_final.json` with `summary`, `kpis`, `daily`, `ads_campaigns`, `ads_by_ad`, `ads_creative_phases`, `ads_phase_summary`, `content_<mon>`, `top_content`, `audience`, `messages_leads` and `notes`
+> - the Ads Manager CSV exports with a Breakdown column: ads, ad set totals, placement, platform, age, gender, daily and ads by week
+> - a client summary (.md) and an internal creative breakdown with inbox follow-ups (.md)
 >
-> Use the exact column and metric names in the guide. Reach and viewers must be Meta's deduplicated totals. Ad names exactly as in Ads Manager. Run the guide's quick checks and tell me if any fail.
+> Use the exact key and column names in the guide. Reach and viewers must be Meta's deduplicated totals. Ad names exactly as in Ads Manager. Shorten lead names to first name + last initial and keep internal notes in `follow_up` / `messaging_insights`. Run the guide's quick checks and tell me if any fail.
 
 ## Note to save in Claude's memory or project instructions
 
-> When I ask for PMT's follower or social report ("pull followers", "pull the Meta data"), deliver a **dashboard data pack** .zip per the "PMT follower ads: weekly report guide": a JSON with summary (report_range, followers_now, followers_start), kpis, daily (date, period labels, fb_follows, ig_follows, partial_day), ads_campaigns, ads_by_ad and audience top cities, plus the same tables as CSVs, an Excel workbook, a PDF and screenshots. Cover the campaign start through today. Use Meta's deduplicated reach/viewers, Ads Manager's "Instagram follows", and ad names exactly as in Ads Manager. I upload the .zip at pmt-results.netlify.app/admin → Follower ads.
+> When I ask for PMT's follower or social report ("pull followers", "pull the Meta data", "month-end report"), deliver a dashboard data pack shaped like the November 2026 final: a `pmt_social_report_<month>_final.json` (summary, kpis, daily, ads_campaigns, ads_by_ad, ads_creative_phases, ads_phase_summary, content, top_content, audience, messages_leads, notes) plus the Ads Manager CSV exports with a Breakdown column (ads, adset_totals, placement, platform, age, gender, daily, ads_by_week), a client summary and an internal creative breakdown. Cover the campaign start through the end date. Use Meta's deduplicated reach/viewers, ad names exactly as in Ads Manager, and lead names as first name + last initial. I upload the files at pmt-results.netlify.app/admin → Follower ads.

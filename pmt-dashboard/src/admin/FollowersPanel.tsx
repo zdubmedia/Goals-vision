@@ -4,7 +4,7 @@ import { sanitize } from '../dashboard/sections/Insights';
 import { fmtDate, fmtRange } from '../lib/dates';
 import readXlsxFile from 'read-excel-file/browser';
 import { readFollowerFiles, type ReadResult } from '../lib/followerPack';
-import { applyFollowerReport } from '../lib/followerReport';
+import { applyFollowerReport, type FollowerReport } from '../lib/followerReport';
 import { PLATFORM_LABEL, seedFollowers } from '../lib/followers';
 import { fmtDateTime, int, money } from '../lib/format';
 import type { FollowerAd, FollowerCampaign, FollowerCount, FollowerPage } from '../lib/types';
@@ -63,8 +63,8 @@ export function FollowersPanel() {
   return (
     <>
       <PanelTitle title="Follower ads">
-        The numbers behind the Follower ads tab. Once a week, upload the report CSV below (the guide says how to pull it), check the numbers, and press Save. You can also
-        type numbers in by hand.
+        The numbers behind the Follower ads tab. When a new report is ready, drop its files below (the guide says how to pull them), check what was found, and press Save.
+        You can also type numbers in by hand, and add each ad's pictures under Ads.
       </PanelTitle>
 
       <Card className={f.enabled ? '!border-good/60' : '!border-warn/70'}>
@@ -376,7 +376,7 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
 
   return (
     <Card>
-      <h2 className="text-base font-semibold">Upload the weekly report</h2>
+      <h2 className="text-base font-semibold">Upload the report</h2>
       <p className="mt-1 max-w-3xl text-sm text-ink2">
         Drop in what Claude gives you: the data pack <strong>.zip</strong>, its <strong>.json</strong> or <strong>.csv</strong> files, the <strong>Excel</strong>{' '}
         workbook, or the one-file CSV from the guide. Several files at once is fine. PDFs and screenshots are accepted but skipped, because their numbers are already in
@@ -440,9 +440,13 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
             {r.totals && (
               <li>
                 <strong>Follower ads:</strong> {r.ads.length} ads, {money(r.totals.spend)} spent, {int(r.totals.reach)} people reached, {int(r.totals.results)} page
-                visits, {int(r.totals.igFollows)} Instagram follows
+                visits,{' '}
+                {r.extra?.adStats?.followsCredited != null
+                  ? `${int(r.extra.adStats.followsCredited)} follows credited to the ads`
+                  : `${int(r.totals.igFollows)} Instagram follows`}
               </li>
             )}
+            {r.extra && <ExtrasFound x={r.extra} />}
             {(['instagram', 'facebook'] as const).map((p) => {
               const t = p === 'instagram' ? ig : fb;
               const now = r.followers[p];
@@ -499,6 +503,42 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
         </div>
       )}
     </Card>
+  );
+}
+
+/** The extra pieces the dashboard's sections are built from, one line each. */
+function ExtrasFound({ x }: { x: NonNullable<FollowerReport['extra']> }) {
+  const parts = [
+    x.placements?.length ? `${x.placements.length} placements` : null,
+    x.ageBands?.length ? 'ages' : null,
+    x.genders?.length ? 'men and women' : null,
+    x.phases?.length ? `${x.phases.length} test stretches` : null,
+    x.dailyVisits?.length ? `visits for ${x.dailyVisits.length} days` : null,
+  ].filter(Boolean);
+  const c = x.content;
+  const l = x.leads;
+  return (
+    <>
+      {parts.length > 0 && (
+        <li>
+          <strong>Ad details:</strong> {parts.join(', ')}
+        </li>
+      )}
+      {c && (
+        <li>
+          <strong>Content:</strong> {int(c.feedPosts)} posts ({int(c.reels)} reels), {int(c.stories)} stories, {c.top.length} top posts
+        </li>
+      )}
+      {l && (
+        <li>
+          <strong>Conversations:</strong> {int(l.total)} people asked about a class (
+          {Object.entries(l.byTemperature)
+            .map(([k, v]) => `${v} ${k.toLowerCase()}`)
+            .join(', ')}
+          ), {l.people.length} logged{x.inbox ? ', plus the inbox check (only you see it)' : ''}
+        </li>
+      )}
+    </>
   );
 }
 

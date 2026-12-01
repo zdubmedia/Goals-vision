@@ -48,40 +48,57 @@ describe('follower campaign', () => {
   const f = seedFollowers();
   const s = summarizeFollowers(f, DEFAULT_SETTINGS);
 
-  it('starts from the Nov 1–18 data pack, keeping the friendly ad names', () => {
-    expect(f.asOf).toBe('2026-11-18');
-    expect(f.ads.map((a) => a.name)).toEqual(['Learn to ride the right way', 'Parents of riders under 21', 'Dreading the DMV test?', 'Been off the bike for years?']);
-    expect(s.spend).toBeCloseTo(293.09); // the campaign's own total (the four ads add up to $293.05)
-    expect(s.adFollows).toBe(113);
-    expect(s.profileVisits).toBe(1903);
-    expect(s.adReach).toBe(28785);
-    expect(s.newFollows).toBe(324);
-    expect(s.messagers).toBe(11);
-    expect(s.unfollows).toBe(11);
-    expect(s.startTotal).toBe(1063);
-    expect(s.nowTotal).toBe(1376);
-    expect(f.otherCampaigns).toEqual([{ name: 'New Traffic Campaign', spend: 27.83, detail: 'Off (ran Nov 13-17), 138 landing page views' }]);
+  it('starts from the November final pack, keeping the friendly ad names', () => {
+    expect(f.asOf).toBe('2026-11-30');
+    expect(f.ads.map((a) => a.name)).toEqual([
+      'Learn to ride the right way',
+      'Parents of riders under 21',
+      'Dreading the DMV test?',
+      'Been off the bike for years?',
+      'Learn to ride the right way (V2, new photo)',
+      'Learn to ride the right way (V3, white helmet)',
+    ]);
+    expect(f.ads.map((a) => a.status)).toEqual(['Active', 'Active', 'Paused', 'Paused', 'Active', 'Paused']);
+    expect(s.spend).toBeCloseTo(525.45);
+    expect(s.adFollows).toBe(419); // Business Suite's "Follows or likes" credited to the ads
+    expect(s.igFollows! + s.fbLikes!).toBe(344); // Ads Manager's stricter count
+    expect(s.profileVisits).toBe(3111);
+    expect(s.adReach).toBe(43473);
+    expect(s.newFollows).toBe(507);
+    expect(s.unfollows).toBe(18);
+    expect(s.netFollows).toBe(489);
+    expect(s.messagers).toBe(17);
+    expect(s.startTotal).toBe(1067);
+    expect(s.nowTotal).toBe(1556);
+    expect(s.sinceBeforeAds?.total).toBe(970);
+    expect(f.leads?.total).toBe(18);
+    expect(f.content?.reels).toBe(36);
+    expect(f.otherCampaigns?.[0]).toMatchObject({ name: 'New Traffic Campaign', spend: 27.83 });
   });
 
-  it('works out cost per follower both ways, like the pack', () => {
-    expect(s.costPerFollower).toBeCloseTo(0.9, 2);
-    expect(s.costPerAdFollower).toBeCloseTo(2.59, 2);
+  it('works out cost per follower both ways, and against October', () => {
+    expect(s.costPerFollower).toBeCloseTo(1.04, 2);
+    expect(s.costPerAdFollower).toBeCloseTo(1.25, 2);
+    expect(s.previous?.costPerFollower).toBeCloseTo(6.0, 1);
+    expect(Math.round(s.previous!.timesBetter!)).toBe(6);
+    expect(s.linkCtr).toBeCloseTo(2152 / 88610, 4);
   });
 
   it('compares follows a day with the stretch that had no ads at all', () => {
     expect(s.pace?.before).toEqual({ start: '2026-08-20', end: '2026-10-06', days: 48 });
     expect(s.pace?.perDay.instagram.before).toBeCloseTo(51 / 48);
     expect(s.pace?.perDay.facebook.before).toBeCloseTo(10 / 48);
-    // Nov 18 was a partial day, so the daily numbers stop at Nov 17.
-    expect(s.pace?.perDay.instagram.during).toBeCloseTo(176 / 17);
-    expect(s.pace?.perDay.facebook.during).toBeCloseTo(139 / 17);
+    // Instagram didn't report Nov 30, so the daily numbers stop at Nov 29.
+    expect(s.pace?.during).toBe(29);
+    expect(s.pace?.perDay.instagram.during).toBeCloseTo(255 / 29);
+    expect(s.pace?.perDay.facebook.during).toBeCloseTo(245 / 29);
   });
 
   it('shows what it takes to pay for the ads at a 14% margin', () => {
     expect(s.profitPerStudent).toBeCloseTo(59.5);
-    // $293.09 ÷ $59.50 = 4.93, so 5 students: about 1 in 65 of 324 followers.
-    expect(s.breakEvenStudents).toBe(5);
-    expect(Math.round(1 / s.breakEvenShare!)).toBe(65);
+    // $525.45 ÷ $59.50 = 8.83, so 9 students: about 1 in 56 of 507 followers.
+    expect(s.breakEvenStudents).toBe(9);
+    expect(Math.round(1 / s.breakEvenShare!)).toBe(56);
   });
 
   it('leaves a campaign someone already saved alone, apart from filling in Ads Manager names', () => {

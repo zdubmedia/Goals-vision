@@ -16,8 +16,22 @@ describe('reading the follower data pack', () => {
     const rep = r.report!;
     expect(rep).toMatchObject({ periodStart: '2026-11-01', periodEnd: '2026-11-18', campaign: "NTC - PMT follower ads Nov'26" });
     expect(rep.totals).toEqual({ spend: 293.09, reach: 28785, impressions: 51757, igFollows: 113, results: 1903 });
-    expect(rep.ads.map((a) => a.metaName)).toEqual(['ad3 - Learn2Ride the right way', 'ad 2 - dreading DMV test', 'ad4 - parents under21', 'ad1 - Been off the Bike 4 years?']);
-    expect(rep.pages.instagram).toEqual({ newFollows: 176, unfollows: 10, views: 24116, reach: 10700, interactions: 325, visits: 731, conversations: 8 });
+    expect(rep.ads.map((a) => a.metaName)).toEqual([
+      'ad3 - Learn2Ride the right way',
+      'ad 2 - dreading DMV test',
+      'ad4 - parents under21',
+      'ad1 - Been off the Bike 4 years?',
+    ]);
+    expect(rep.pages.instagram).toMatchObject({
+      newFollows: 176,
+      unfollows: 10,
+      views: 24116,
+      reach: 10700,
+      interactions: 325,
+      visits: 731,
+      conversations: 8,
+      linkClicks: 594,
+    });
     expect(rep.pages.facebook).toMatchObject({ newFollows: 148, unfollows: 1, reach: 28600, visits: 2587, conversations: 3 });
     expect(rep.followers).toEqual({ instagram: { total: 632, date: '2026-11-18' }, facebook: { total: 744, date: '2026-11-18' } });
     expect(rep.startFollowers).toEqual({ instagram: 466, facebook: 597 });
@@ -103,5 +117,59 @@ describe('reading the follower data pack', () => {
     expect(toISO(46327)).toBe('2026-11-01');
     expect(toISO(46254)).toBe('2026-08-20');
     expect(toISO('2026-11-01 14:10')).toBe('2026-11-01');
+  });
+});
+
+describe('reading the November final pack (social report JSON + Ads Manager CSVs)', () => {
+  const dir30 = new URL('./fixtures/pack-nov30/', import.meta.url);
+  const files30 = readdirSync(dir30).map((name) => ({ name, bytes: new Uint8Array(readFileSync(new URL(name, dir30))) }));
+
+  it('reads the whole month, ads, placements, content and conversations', async () => {
+    const r = await readFollowerFiles(files30);
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    const rep = r.report!;
+    expect(rep).toMatchObject({ periodStart: '2026-11-01', periodEnd: '2026-11-30' });
+    expect(rep.totals).toMatchObject({ spend: 525.45, reach: 43473, impressions: 88610, igFollows: 190, results: 3111 });
+    expect(rep.ads.map((a) => [a.metaName, a.followsCredited, a.status])).toEqual([
+      ['ad3 - Learn2Ride the right way', 242, 'Active'],
+      ['Learn right way V2 staging hi', 111, 'Active'],
+      ['ad4 - parents under21', 39, 'Active'],
+      ['ad 2 - dreading DMV test', 17, 'Paused'],
+      ['ad1 - Been off the Bike 4 years?', 6, 'Paused'],
+      ['Learn right way V3 white helmet', 4, 'Paused'],
+    ]);
+    expect(rep.pages.facebook).toMatchObject({ newFollows: 252, unfollows: 3, visits: 4348, linkClicks: 1449 });
+    expect(rep.pages.instagram).toMatchObject({ newFollows: 255, unfollows: 15, visits: 1141, linkClicks: 878 });
+    expect(rep.followers).toEqual({ facebook: { total: 850, date: '2026-11-30' }, instagram: { total: 706, date: '2026-11-30' } });
+    const x = rep.extra!;
+    expect(x.adStats).toMatchObject({ followsCredited: 419, fbLikes: 154, linkClicks: 2152, dailyBudget: 21 });
+    expect(x.placements?.map((p) => p.label)).toEqual([
+      'Facebook Feed',
+      'Facebook Reels',
+      'Instagram Reels',
+      'Instagram Feed',
+      'Instagram Stories',
+      'Facebook Stories',
+      'Other',
+    ]);
+    expect(x.genders?.map((g) => [g.label, g.newFollowers])).toEqual([
+      ['Female', 82],
+      ['Male', 258],
+    ]);
+    expect(x.phases?.map((p) => [p.days, p.follows])).toEqual([
+      [17, 315],
+      [13, 193],
+    ]);
+    expect(x.content).toMatchObject({ feedPosts: 52, reels: 36, stories: 111 });
+    expect(x.leads).toMatchObject({ total: 18, byTemperature: { Hot: 4, Warm: 11, Early: 3 } });
+    expect(x.inbox?.platforms).toHaveLength(2);
+    // Instagram didn't report Nov 30, so the day is left out.
+    expect(rep.daily[rep.daily.length - 1].date).toBe('2026-11-29');
+  });
+
+  it('gives the same numbers as the ones built into the dashboard', async () => {
+    const { NOV_30_REPORT } = await import('../seed/followerReportNov30');
+    expect((await readFollowerFiles(files30)).report).toEqual(NOV_30_REPORT);
   });
 });

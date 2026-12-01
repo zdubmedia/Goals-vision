@@ -3,18 +3,9 @@
 
 import { buildSeedState } from '../src/lib/seed';
 import type { PublicRound, ReviewKind, ReviewRound } from '../src/lib/reviews';
-import type { AppState, ArchiveMeta, Resource } from '../src/lib/types';
+import type { AppState, ArchiveMeta, FollowerCampaign, Resource } from '../src/lib/types';
 import { upgradeState } from '../src/lib/upgrade';
-import {
-  checkPassword,
-  clientAccessKey,
-  hashPassword,
-  issueAdminToken,
-  randomToken,
-  safeEqual,
-  sessionSecret,
-  verifyAdminToken,
-} from './auth';
+import { checkPassword, clientAccessKey, hashPassword, issueAdminToken, randomToken, safeEqual, sessionSecret, verifyAdminToken } from './auth';
 import { createRound, deleteRound, getRound, listRounds, newRoundLink, roundByToken, roundHasFile, saveRound, submitResponse } from './reviews';
 import type { Store } from './store';
 import { readSeatsFromScreenshot, type VisionMediaType } from './vision';
@@ -73,10 +64,19 @@ export function clientState(s: AppState): AppState {
   const { share: _share, adminNotes: _notes, followers, ...rest } = s;
   return {
     ...rest,
-    ...(followers?.enabled ? { followers } : {}),
+    // The inbox notes and follow-up flags are for the agency only.
+    ...(followers?.enabled ? { followers: clientFollowers(followers) } : {}),
     uploads: s.uploads.map(({ rawKey: _r, warnings: _w, ...u }) => ({ ...u, warnings: [] })),
     organicUploads: s.organicUploads.map(({ rawKey: _r, ...u }) => u),
   };
+}
+
+/** The follower dashboard as the client sees it: no inbox check, no follow-up flags, no "no reply yet" notes. */
+function clientFollowers(f: FollowerCampaign): FollowerCampaign {
+  const { inbox: _inbox, ...rest } = f;
+  if (!rest.leads) return rest;
+  const people = rest.leads.people.map(({ followUp: _f, ...p }) => (/no reply/i.test(p.outcome) ? { ...p, outcome: '' } : p));
+  return { ...rest, leads: { ...rest.leads, people } };
 }
 
 /** Admin view: the share token is visible; the password hash is not. */
@@ -104,7 +104,10 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
 async function route(req: Request, { store, env }: Deps): Promise<Response> {
   const url = new URL(req.url);
-  const parts = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean);
+  const parts = url.pathname
+    .replace(/^\/api\/?/, '')
+    .split('/')
+    .filter(Boolean);
   const [resource, id, sub] = parts;
   const method = req.method.toUpperCase();
   const secret = await sessionSecret(env);
@@ -310,7 +313,8 @@ async function route(req: Request, { store, env }: Deps): Promise<Response> {
       }
       if (typeof size !== 'number' || size <= 0) throw new HttpError(400, 'Missing file size.');
       if (isVideo && size > MAX_VIDEO_BYTES) throw new HttpError(413, 'That video is over 300 MB. Export a smaller version (1080p is plenty).');
-      if (!isVideo && size > MAX_DOC_BYTES) throw new HttpError(413, 'That file is over 20 MB. Save a smaller copy (for a PDF, choose “compress” or standard quality when exporting).');
+      if (!isVideo && size > MAX_DOC_BYTES)
+        throw new HttpError(413, 'That file is over 20 MB. Save a smaller copy (for a PDF, choose “compress” or standard quality when exporting).');
       const fileId = randomToken(18);
       const meta: ChunkedMeta = { contentType, size, chunkSize: CHUNK_BYTES, parts: Math.ceil(size / CHUNK_BYTES), complete: false };
       await store.setJSON(`files/${fileId}.meta`, meta);

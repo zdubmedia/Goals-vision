@@ -196,8 +196,16 @@ export interface FollowerAd {
   /** The ad's name in Ads Manager, used to match uploaded reports. */
   metaName?: string;
   spend: number;
-  /** Instagram follows Meta credits to the ad (Ads Manager). */
+  /** Follows Meta credits to the ad: Facebook + Instagram "Follows or likes" when the report has it, else Instagram follows. */
   follows: number;
+  /** Instagram follows only (Ads Manager). */
+  igFollows?: number | null;
+  status?: string;
+  launched?: ISODate | null;
+  lastDelivery?: ISODate | null;
+  linkClicks?: number | null;
+  /** Likes, comments, shares, saves and clicks on the ad. */
+  engagements?: number | null;
   /** Instagram profile + Facebook Page visits (Ads Manager "Results"). */
   profileVisits: number;
   /** Times the ad was seen (impressions). */
@@ -223,8 +231,11 @@ export interface FollowerPage {
   reach: number | null;
   views: number | null;
   interactions: number | null;
-  /** Message conversations started. */
+  /** People who messaged (messaging contacts / conversations started). */
   messagers: number | null;
+  linkClicks?: number | null;
+  /** Meta's % change against the 30 days before, by metric (0.25 = +25%). */
+  change?: Partial<Record<PageMetric, number>>;
   /** Top follower cities, e.g. { city: 'San Jose, CA', share: 0.157 }. */
   topCities: { city: string; share: number }[];
 }
@@ -237,6 +248,111 @@ export interface FollowerCount {
 
 /** New follows on one day, from any source. */
 export type FollowerDay = FollowerCount;
+
+export type PageMetric = 'follows' | 'views' | 'reach' | 'interactions' | 'linkClicks' | 'visits' | 'messagers';
+
+/** The follower campaign's Ads Manager totals. */
+export interface AdStats {
+  spend: number | null;
+  reach: number | null;
+  impressions: number | null;
+  frequency: number | null;
+  /** Profile and Page visits (the campaign's result). */
+  visits: number | null;
+  igProfileVisits: number | null;
+  fbPageVisits: number | null;
+  linkClicks: number | null;
+  clicksAll: number | null;
+  engagements: number | null;
+  /** Follows Meta credits to the ads, Facebook + Instagram ("Follows or likes"). */
+  followsCredited: number | null;
+  igFollows: number | null;
+  fbLikes: number | null;
+  dailyBudget?: number | null;
+}
+
+/** One row of an Ads Manager breakdown (placement, platform, age, gender). */
+export interface AdBreakdownRow {
+  label: string;
+  spend: number;
+  impressions: number | null;
+  visits: number | null;
+  linkClicks: number | null;
+  /** Instagram follows + Facebook likes Meta ties to this row. */
+  newFollowers: number | null;
+}
+
+/** A stretch of the campaign (e.g. before and after new images launched). */
+export interface AdPhase {
+  label: string;
+  days: number | null;
+  spend: number | null;
+  visits: number | null;
+  follows: number | null;
+  rows: { ad: string; spend: number | null; visits: number | null; igProfileVisits: number | null; igFollows: number | null }[];
+}
+
+export interface TopPost {
+  date: string;
+  type: string;
+  platform: string;
+  title: string;
+  views: number | null;
+  viewers: number | null;
+  interactions: number | null;
+}
+
+/** What went out on the pages. */
+export interface ContentStats {
+  feedPosts: number | null;
+  reels: number | null;
+  carousels: number | null;
+  photos: number | null;
+  stories: number | null;
+  onFacebook: number | null;
+  onInstagram: number | null;
+  both: number | null;
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+  saves: number | null;
+  top: TopPost[];
+}
+
+/** Someone who asked about a class (names shortened). */
+export interface Lead {
+  name: string;
+  temperature: string;
+  source: string;
+  platform: string;
+  date: string;
+  from: string;
+  range: string;
+  interest: string;
+  asked: string;
+  outcome: string;
+  /** Still waiting on PMT. Only the admin sees this. */
+  followUp?: boolean;
+}
+
+export interface LeadStats {
+  total: number;
+  byTemperature: Record<string, number>;
+  viaDm: number | null;
+  viaComment: number | null;
+  askedLicense: number | null;
+  givenLink: number | null;
+  rangeDemand: { range: string; count: number }[];
+  topQuestions: string[];
+  people: Lead[];
+  goodSigns: string[];
+}
+
+/** Inbox health. Only the admin sees this. */
+export interface InboxNotes {
+  platforms: { platform: Platform; responseRate: number | null; responseTime: string }[];
+  notes: string[];
+}
 
 export interface FollowerCampaign {
   /** Shown to the client when true. Admins always see it. */
@@ -267,6 +383,26 @@ export interface FollowerCampaign {
   history: FollowerCount[];
   /** Short summaries of what people asked in messages and comments (no names). */
   questions: string[];
+  adStats?: AdStats | null;
+  placements?: AdBreakdownRow[];
+  /** Facebook vs Instagram placements. */
+  platformSplit?: AdBreakdownRow[];
+  ageBands?: AdBreakdownRow[];
+  genders?: AdBreakdownRow[];
+  /** Profile and Page visits from the ads, per day. */
+  dailyVisits?: { date: ISODate; visits: number }[];
+  phases?: AdPhase[];
+  /** New follows a day in earlier stretches, for comparison (e.g. before any ads). */
+  pace?: { label: string; perDay: number }[];
+  /** The ads before this campaign, for comparison. */
+  previous?: { label: string; spend: number; follows: number } | null;
+  /** Followers before any ads ran. */
+  beforeAds?: { date: ISODate | null; instagram: number; facebook: number } | null;
+  content?: ContentStats | null;
+  leads?: LeadStats | null;
+  inbox?: InboxNotes | null;
+  /** Share of followers who are men / in the US, by platform (0–1). */
+  followerMix?: Partial<Record<Platform, { men: number | null; us: number | null }>>;
   /** Basic + Intermediate + ARC Level 1, for "a rider who keeps training" in the value table. */
   ladderPrice: number;
   whyHtml: string;

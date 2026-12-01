@@ -3,7 +3,7 @@
 
 import { isISODate, type ISODate } from './dates';
 import { parseNumber, type Table } from './tabular';
-import type { FollowerAd, FollowerCampaign, FollowerDay, Platform } from './types';
+import type { FollowerAd, FollowerCampaign, FollowerDay, PageMetric, Platform } from './types';
 
 export const REQUIRED_COLUMNS = ['period_start', 'period_end', 'source', 'platform', 'level', 'ad', 'date', 'breakdown_type', 'breakdown_value', 'metric', 'value'];
 
@@ -23,6 +23,28 @@ export interface PageTotals {
   interactions: number | null;
   conversations: number | null;
   unfollows: number | null;
+  linkClicks?: number | null;
+  /** Meta's % change against the 30 days before (0.25 = +25%). */
+  change?: Partial<Record<PageMetric, number>>;
+}
+
+/** Extra details a full data pack carries, copied onto the campaign as they are. */
+export type ReportExtras = Partial<
+  Pick<
+    FollowerCampaign,
+    'adStats' | 'placements' | 'platformSplit' | 'ageBands' | 'genders' | 'dailyVisits' | 'phases' | 'pace' | 'previous' | 'beforeAds' | 'content' | 'leads' | 'inbox' | 'followerMix'
+  >
+>;
+
+export interface ReportAd extends AdTotals {
+  metaName: string;
+  /** Facebook + Instagram "Follows or likes". */
+  followsCredited?: number | null;
+  status?: string;
+  launched?: ISODate | null;
+  lastDelivery?: ISODate | null;
+  linkClicks?: number | null;
+  engagements?: number | null;
 }
 
 export interface FollowerReport {
@@ -30,7 +52,7 @@ export interface FollowerReport {
   periodEnd: ISODate;
   campaign: string;
   totals: AdTotals | null;
-  ads: (AdTotals & { metaName: string })[];
+  ads: ReportAd[];
   pages: Partial<Record<Platform, PageTotals>>;
   followers: Partial<Record<Platform, { total: number; date: ISODate }>>;
   daily: FollowerDay[];
@@ -40,6 +62,7 @@ export interface FollowerReport {
   baseline?: { start: ISODate; end: ISODate } | null;
   adPeriods?: { label: string; start: ISODate; end: ISODate }[];
   otherCampaigns?: { name: string; spend: number; detail: string }[];
+  extra?: ReportExtras;
 }
 
 export type ParseResult = { ok: true; report: FollowerReport; warnings: string[] } | { ok: false; errors: string[] };
@@ -169,12 +192,18 @@ export function applyFollowerReport(f: FollowerCampaign, rep: FollowerReport, ne
   const ads: FollowerAd[] = f.ads.map((a) => ({ ...a }));
   for (const r of rep.ads) {
     const match = ads.find((a) => (a.metaName ?? '').toLowerCase() === r.metaName.toLowerCase());
-    const numbers = {
+    const numbers: Omit<FollowerAd, 'id' | 'name'> = {
       spend: r.spend ?? 0,
-      follows: r.igFollows ?? 0,
+      follows: r.followsCredited ?? r.igFollows ?? 0,
+      igFollows: r.igFollows,
       profileVisits: r.results ?? 0,
       views: r.impressions ?? 0,
       reach: r.reach,
+      ...(r.status !== undefined ? { status: r.status } : {}),
+      ...(r.launched !== undefined ? { launched: r.launched } : {}),
+      ...(r.lastDelivery !== undefined ? { lastDelivery: r.lastDelivery } : {}),
+      ...(r.linkClicks !== undefined ? { linkClicks: r.linkClicks } : {}),
+      ...(r.engagements !== undefined ? { engagements: r.engagements } : {}),
     };
     if (match) Object.assign(match, numbers);
     else ads.push({ id: newId(), name: friendlyAdName(r.metaName), metaName: r.metaName, ...numbers });
@@ -196,6 +225,8 @@ export function applyFollowerReport(f: FollowerCampaign, rep: FollowerReport, ne
             views: t.views ?? p.views,
             interactions: t.interactions ?? p.interactions,
             messagers: t.conversations ?? p.messagers,
+            linkClicks: t.linkClicks ?? p.linkClicks,
+            ...(t.change ? { change: t.change } : {}),
           }
         : {}),
       ...(now ? { nowFollowers: now.total } : {}),
@@ -219,10 +250,18 @@ export function applyFollowerReport(f: FollowerCampaign, rep: FollowerReport, ne
     adSpend: rep.totals?.spend ?? null,
     ads,
     pages,
-    daily: rep.daily.length ? rep.daily : f.daily,
+    // New days replace the same days; older days (the before-ads stretch) stay.
+    daily: mergeDays(f.daily ?? [], rep.daily),
     history: rep.startFollowers ? history.map((h) => (h.date === f.start ? { date: f.start, instagram: start('instagram'), facebook: start('facebook') } : h)) : history,
     ...(rep.baseline !== undefined ? { baseline: rep.baseline } : {}),
     ...(rep.adPeriods ? { adPeriods: rep.adPeriods } : {}),
     ...(rep.otherCampaigns ? { otherCampaigns: rep.otherCampaigns } : {}),
+    ...Object.fromEntries(Object.entries(rep.extra ?? {}).filter(([, v]) => v !== undefined)),
   };
+}
+
+function mergeDays(old: FollowerDay[], fresh: FollowerDay[]): FollowerDay[] {
+  const byDate = new Map(old.map((d) => [d.date, d]));
+  for (const d of fresh) byDate.set(d.date, d);
+  return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
 }
