@@ -170,7 +170,7 @@ function combined(pages: FollowerPage[], row: (typeof REACH_ROWS)[number]) {
   return { now, change: withChange.length === known.length && before > 0 ? nowWithChange / before - 1 : null };
 }
 
-export function ReachSection({ f, short }: { f: FollowerCampaign; short: string }) {
+export function ReachSection({ f, short, colors }: { f: FollowerCampaign; short: string; colors: Colors }) {
   const pages = byPlatform(f.pages);
   const rows = REACH_ROWS.map((r) => ({ ...r, total: combined(pages, r) })).filter((r) => r.total && r.total.now > 0);
   if (rows.length < 2) return null;
@@ -196,6 +196,7 @@ export function ReachSection({ f, short }: { f: FollowerCampaign; short: string 
           />
         ))}
       </div>
+      <NewPeopleCard pages={pages} short={short} colors={colors} />
       {hasChange && (
         <p className="mt-3 text-xs text-muted">
           Changes are Meta's own, against the 30 days before. Those days already had {f.previous ? `the ${f.previous.label}` : 'some ads'} running, so the jump from no
@@ -203,6 +204,47 @@ export function ReachSection({ f, short }: { f: FollowerCampaign; short: string 
         </p>
       )}
     </Section>
+  );
+}
+
+/** How much of what was seen came from people who don't follow yet: the audience the follower ads turn into followers. */
+function NewPeopleCard({ pages, short, colors }: { pages: FollowerPage[]; short: string; colors: Colors }) {
+  const rows = pages.filter((p) => p.fromNonFollowers?.views != null);
+  if (!rows.length) return null;
+  const share = (p: FollowerPage) => Math.round(p.fromNonFollowers!.views! * 100);
+  const fb = pages.find((p) => p.platform === 'facebook')?.fromNonFollowers?.interactions;
+  return (
+    <Card className="mt-4">
+      <p className="text-sm font-semibold">Reaching new people</p>
+      <p className="mt-1 text-sm text-ink2">
+        Most of the people seeing {short}'s posts and ads don't follow {short} yet:{' '}
+        {rows.map((p, i) => (
+          <span key={p.platform}>
+            {i > 0 && (i === rows.length - 1 ? ' and ' : ', ')}
+            <strong className="text-ink">{share(p)}%</strong> of {PLATFORM_LABEL[p.platform]} views
+          </span>
+        ))}
+        . They're the audience the follower ads turn into followers.
+      </p>
+      <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {rows.map((p) => (
+          <div key={p.platform}>
+            <p className="mb-1.5 text-xs font-semibold text-ink2">{PLATFORM_LABEL[p.platform]} views</p>
+            <SegBar
+              label={`${PLATFORM_LABEL[p.platform]} views, by people who follow ${short} and people who don't yet`}
+              unit="%"
+              parts={[
+                { label: `Don't follow yet`, value: share(p), color: colors.accent },
+                { label: 'Followers', value: 100 - share(p), color: colors.mutedMark, text: colors.ink },
+              ]}
+            />
+          </div>
+        ))}
+      </div>
+      {fb != null && (
+        <p className="mt-3 text-xs text-muted">On Facebook, {Math.round(fb * 100)}% of the likes, comments and shares also came from people who don't follow yet.</p>
+      )}
+    </Card>
   );
 }
 
@@ -219,6 +261,7 @@ export function ContentSection({ f, colors, short }: { f: FollowerCampaign; colo
     { label: 'Photos', value: c.photos ?? 0, color: colors.loc[2] },
   ].filter((k) => k.value > 0);
   const top = c.top.filter((t) => t.views !== null).slice(0, 6);
+  const video = byPlatform(f.pages).filter((p) => p.watchMinutes != null || p.threeSecondViews != null);
   const days = Math.max(1, Math.round((Date.parse(f.asOf) - Date.parse(f.start)) / 86_400_000) + 1);
   return (
     <Section
@@ -226,7 +269,7 @@ export function ContentSection({ f, colors, short }: { f: FollowerCampaign; colo
       title="What we posted"
       subtitle={`The ads bring people in. Daily content gives them a reason to stay, and to trust ${short} when they're ready to ride.`}
     >
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className={cx('grid grid-cols-2 gap-3 sm:gap-4', video.length ? 'lg:grid-cols-3' : 'lg:grid-cols-4')}>
         <Stat label="Posts and reels" value={int(posts)} note={`About ${(posts / days).toFixed(1)} a day`} />
         <Stat label="Reels" value={int(c.reels)} note="Short videos, the format Instagram and Facebook push the most" />
         <Stat label="Stories" value={int(c.stories)} note={c.stories ? `About ${(c.stories / days).toFixed(1)} a day` : undefined} />
@@ -235,6 +278,28 @@ export function ContentSection({ f, colors, short }: { f: FollowerCampaign; colo
           value={int(reactions)}
           note={`${int(c.likes)} likes · ${int(c.comments)} comments · ${int(c.shares)} shares · ${int(c.saves)} saves`}
         />
+        {video.map((p) =>
+          p.watchMinutes != null ? (
+            <Stat
+              key={`${p.platform}-watch`}
+              label="Time spent watching the videos"
+              value={`${Math.floor(p.watchMinutes / 60)}h ${p.watchMinutes % 60}m`}
+              delta={p.change?.watchMinutes !== undefined ? <Delta value={p.change.watchMinutes} vs="the month before" /> : undefined}
+              note={PLATFORM_LABEL[p.platform]}
+            />
+          ) : null,
+        )}
+        {video.map((p) =>
+          p.threeSecondViews != null ? (
+            <Stat
+              key={`${p.platform}-3s`}
+              label="Video views of 3 seconds or more"
+              value={compact(p.threeSecondViews)}
+              delta={p.change?.threeSecondViews !== undefined ? <Delta value={p.change.threeSecondViews} vs="the month before" /> : undefined}
+              note={PLATFORM_LABEL[p.platform]}
+            />
+          ) : null,
+        )}
       </div>
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr),minmax(0,1.4fr)] lg:items-start">
         {kinds.length > 1 && (

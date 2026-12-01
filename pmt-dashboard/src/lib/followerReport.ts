@@ -3,7 +3,7 @@
 
 import { isISODate, type ISODate } from './dates';
 import { parseNumber, type Table } from './tabular';
-import type { AdStats, FollowerAd, FollowerCampaign, FollowerDay, PageMetric, Platform } from './types';
+import type { AdStats, FollowerAd, FollowerCampaign, FollowerDay, FollowerPage, PageMetric, Platform } from './types';
 
 export const REQUIRED_COLUMNS = ['period_start', 'period_end', 'source', 'platform', 'level', 'ad', 'date', 'breakdown_type', 'breakdown_value', 'metric', 'value'];
 
@@ -24,6 +24,9 @@ export interface PageTotals {
   conversations: number | null;
   unfollows: number | null;
   linkClicks?: number | null;
+  threeSecondViews?: number | null;
+  watchMinutes?: number | null;
+  fromNonFollowers?: FollowerPage['fromNonFollowers'];
   /** Meta's % change against the 30 days before (0.25 = +25%). */
   change?: Partial<Record<PageMetric, number>>;
 }
@@ -239,7 +242,10 @@ export function applyFollowerReport(f: FollowerCampaign, rep: FollowerReport, ne
             interactions: t.interactions ?? p.interactions,
             messagers: t.conversations ?? p.messagers,
             linkClicks: t.linkClicks ?? p.linkClicks,
-            ...(t.change ? { change: t.change } : {}),
+            ...(t.threeSecondViews != null ? { threeSecondViews: t.threeSecondViews } : {}),
+            ...(t.watchMinutes != null ? { watchMinutes: t.watchMinutes } : {}),
+            ...(t.fromNonFollowers ? { fromNonFollowers: { ...p.fromNonFollowers, ...t.fromNonFollowers } } : {}),
+            ...(t.change ? { change: { ...p.change, ...t.change } } : {}),
           }
         : {}),
       ...(now ? { nowFollowers: now.total } : {}),

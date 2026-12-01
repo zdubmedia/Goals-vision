@@ -398,7 +398,15 @@ function packToReport(p: Pieces): { report: FollowerReport; warnings: string[] }
     if (!plat || v === null) continue;
     const m = text(r.metric).toLowerCase();
     const t: PageTotals = (pages[plat] ??= { newFollows: null, visits: null, views: null, reach: null, interactions: null, conversations: null, unfollows: null });
-    if (/^followers/.test(m)) followers[plat] = { total: v, date: periodEnd };
+    const nonFollower = /non.?follower/.test(m) ? (/view/.test(m) ? 'views' : /reach|viewer/.test(m) ? 'reach' : /interaction/.test(m) ? 'interactions' : null) : null;
+    if (nonFollower) t.fromNonFollowers = { ...t.fromNonFollowers, [nonFollower]: v > 1 ? v / 100 : v };
+    else if (/^3.?second/.test(m)) {
+      t.threeSecondViews = v;
+      setChange(t, 'threeSecondViews', r);
+    } else if (/^watch time/.test(m)) {
+      t.watchMinutes = v;
+      setChange(t, 'watchMinutes', r);
+    } else if (/^followers/.test(m)) followers[plat] = { total: v, date: periodEnd };
     else if (/^new follows/.test(m)) {
       t.newFollows = v;
       setChange(t, 'follows', r);

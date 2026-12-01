@@ -39,6 +39,8 @@ The dashboard finds each table by its **column names**, so file names don't matt
 
 `kpis` metric names the dashboard understands (start of the name): `Followers`, `New follows`, `Unfollows`, `Views`, `Reach` (IG) / `Viewers` (FB), `Content interactions`, `Link clicks`, `Profile visits` (IG) / `Page visits` (FB), `Messaging contacts`. Reach and viewers must be Meta's **deduplicated** totals, never a sum of days.
 
+Also from Business Suite → **Content → Overview** (one row per page): `3-second video views`, `Watch time (minutes)`, and the followers / non-followers split as `Views from non-followers (%)`, `Reach from non-followers (%)`, `Interactions from non-followers (%)`. **Instagram `Views` must be Instagram's own number** from that screen (29.8K in November), not including views of reels crossposted to Facebook, because Facebook's views already count those.
+
 In `daily`, label each day's `period`: a label with **follower** for the follower campaign, **baseline** or **pre-ads** for days with no ads at all, and **ad run** / **ads** for other ad runs (they're shaded on the chart).
 
 In `messages_leads.leads`, shorten names to first name + last initial ("Travis B."). Each person has `name`, `temperature`, `source` (DM or Comment), `platform`, `date`, `range`, `interest`, `asked`, `outcome`, `follow_up` (true/false). **`follow_up`, `messaging_insights` and `dm_threads` notes are only shown to you, never to PMT.** An answer that says "no reply yet" is hidden from PMT too.

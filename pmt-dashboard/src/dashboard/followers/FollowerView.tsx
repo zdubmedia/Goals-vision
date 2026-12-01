@@ -74,7 +74,7 @@ export function FollowerView(props: SectionProps & { f: FollowerCampaign }) {
         links={PART_2}
       >
         <GrowthSection f={f} s={s} colors={colors} short={short} />
-        <ReachSection f={f} short={short} />
+        <ReachSection f={f} short={short} colors={colors} />
         <ContentSection f={f} colors={colors} short={short} />
         <LeadsSection f={f} s={s} colors={colors} short={short} admin={mode === 'admin'} />
         <WhereSection f={f} short={short} />

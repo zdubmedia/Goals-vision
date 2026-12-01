@@ -234,6 +234,11 @@ export interface FollowerPage {
   /** People who messaged (messaging contacts / conversations started). */
   messagers: number | null;
   linkClicks?: number | null;
+  /** Video: views of 3 seconds or more, and minutes watched. */
+  threeSecondViews?: number | null;
+  watchMinutes?: number | null;
+  /** Share of views / reach / interactions from people who don't follow the page (0–1). */
+  fromNonFollowers?: Partial<Record<'views' | 'reach' | 'interactions', number>>;
   /** Meta's % change against the 30 days before, by metric (0.25 = +25%). */
   change?: Partial<Record<PageMetric, number>>;
   /** Top follower cities, e.g. { city: 'San Jose, CA', share: 0.157 }. */
@@ -249,7 +254,7 @@ export interface FollowerCount {
 /** New follows on one day, from any source. */
 export type FollowerDay = FollowerCount;
 
-export type PageMetric = 'follows' | 'views' | 'reach' | 'interactions' | 'linkClicks' | 'visits' | 'messagers';
+export type PageMetric = 'follows' | 'views' | 'reach' | 'interactions' | 'linkClicks' | 'visits' | 'messagers' | 'threeSecondViews' | 'watchMinutes';
 
 /** The follower campaign's Ads Manager totals. */
 export interface AdStats {

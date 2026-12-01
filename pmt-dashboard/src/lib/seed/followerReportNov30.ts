@@ -1201,8 +1201,31 @@ export const NOV_30_FILES: FollowerReport = {
 /** Ads Manager's own on-screen totals (Dec 1): a cent and one ad view off the sum of the export's rows. */
 const SCREEN = { spend: 525.51, impressions: 88618 };
 
+/**
+ * From the Business Suite app's Content screens (Nov 1–30), which the files don't have. Instagram's views are its own:
+ * the file's 41,052 also counted 11,292 views of reels crossposted to Facebook, which Facebook's 89,680 already includes.
+ */
+const ig = NOV_30_FILES.pages.instagram!;
+const fb = NOV_30_FILES.pages.facebook!;
+export const NOV_30_SCREENS: FollowerReport['pages'] = {
+  instagram: {
+    ...ig,
+    views: 29760,
+    change: { ...ig.change, views: 0.695 },
+    fromNonFollowers: { views: 0.76, reach: 0.975 }, // 22,624 of 29,750 views; 14,678 of 15,061 reached
+  },
+  facebook: {
+    ...fb,
+    threeSecondViews: 4079, // 1,041 by followers + 3,038 by people who don't follow
+    watchMinutes: 18 * 60 + 11,
+    change: { ...fb.change, threeSecondViews: 13, watchMinutes: 12 }, // Meta: +1.3K%, +1.2K%
+    fromNonFollowers: { views: 0.934, interactions: 0.731 }, // 83,790 of 89,712 views; 389 of 532 interactions
+  },
+};
+
 export const NOV_30_REPORT: FollowerReport = {
   ...NOV_30_FILES,
+  pages: NOV_30_SCREENS,
   totals: { ...NOV_30_FILES.totals!, ...SCREEN },
   extra: { ...NOV_30_FILES.extra, adStats: { ...NOV_30_FILES.extra!.adStats!, ...SCREEN } },
 };

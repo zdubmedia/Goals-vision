@@ -75,6 +75,9 @@ describe('follower campaign', () => {
     expect(s.startTotal).toBe(1067);
     expect(s.nowTotal).toBe(1556);
     expect(s.sinceBeforeAds?.total).toBe(970);
+    // Instagram's own views; the file's 41,052 also counted reels crossposted to Facebook.
+    expect(f.pages.find((p) => p.platform === 'instagram')).toMatchObject({ views: 29760, fromNonFollowers: { views: 0.76 } });
+    expect(f.pages.find((p) => p.platform === 'facebook')).toMatchObject({ views: 89680, watchMinutes: 1091, threeSecondViews: 4079 });
     expect(f.leads?.total).toBe(18);
     expect(f.content?.reels).toBe(36);
     expect(f.otherCampaigns?.[0]).toMatchObject({ name: 'New Traffic Campaign', spend: 27.83 });
@@ -128,6 +131,17 @@ describe('follower campaign', () => {
     expect(up.ads.map((a) => a.name)).toContain('Learn to ride the right way (V2, new photo)');
     expect(up).toMatchObject({ whyHtml: '<p>My own words</p>', enabled: true, updatedAt: '2026-12-01T18:00:00.000Z' });
     // Once filled in, it's left alone.
+    expect(upgradeFollowers(up)).toEqual(up);
+  });
+
+  it('adds the app-screen numbers to a November saved before them, and stops counting crossposted views twice', () => {
+    const before: FollowerCampaign = {
+      ...f,
+      pages: f.pages.map(({ fromNonFollowers: _n, watchMinutes: _w, threeSecondViews: _t, ...p }) => (p.platform === 'instagram' ? { ...p, views: 41052 } : p)),
+    };
+    const up = upgradeFollowers(before);
+    expect(up.pages.find((p) => p.platform === 'instagram')?.views).toBe(29760);
+    expect(up.pages.find((p) => p.platform === 'facebook')).toMatchObject({ watchMinutes: 1091, fromNonFollowers: { views: 0.934 } });
     expect(upgradeFollowers(up)).toEqual(up);
   });
 

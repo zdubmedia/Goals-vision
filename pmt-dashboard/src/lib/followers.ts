@@ -1,11 +1,11 @@
 // The follower campaign: its starting numbers and the totals the dashboard shows.
 
 import { daysBetween, type ISODate } from './dates';
-import { applyFollowerReport, friendlyAdName } from './followerReport';
+import { applyFollowerReport, friendlyAdName, type PageTotals } from './followerReport';
 import { NOV_11_REPORT } from './seed/followerReportNov11';
 import { NOV_18_REPORT } from './seed/followerReportNov18';
 import { NOV_30_REPORT } from './seed/followerReportNov30';
-import type { FollowerCampaign, Platform, Settings } from './types';
+import type { FollowerCampaign, FollowerPage, Platform, Settings } from './types';
 
 export const PLATFORM_LABEL: Record<Platform, string> = { instagram: 'Instagram', facebook: 'Facebook' };
 
@@ -199,6 +199,9 @@ export function upgradeFollowers(f: FollowerCampaign): FollowerCampaign {
   // November saved before the dashboard could read the final files (every ad at 0 visits, no Ads Manager totals),
   // or with the first reading of them: the final numbers fill in. Text, pictures and the show/hide switch stay.
   if (missesNovemberFinal(next)) next = applyFollowerReport(next, NOV_30_REPORT, newId);
+  // November saved before the app-screen numbers were added: Instagram's own views, video and non-follower shares.
+  if (next.start === NOV_30_REPORT.periodStart && next.asOf === NOV_30_REPORT.periodEnd && !next.pages.some((p) => p.fromNonFollowers))
+    next = { ...next, pages: next.pages.map((p) => withScreens(p, NOV_30_REPORT.pages[p.platform])) };
   next = { ...next, ads: next.ads.map((a) => (a.metaName && FRIENDLY[a.metaName] && a.name === friendlyAdName(a.metaName) ? { ...a, name: FRIENDLY[a.metaName] } : a)) };
   // Newer wording replaces the first text, unless it was already edited.
   if (next.whyHtml === SEED_WHY) next = { ...next, whyHtml: WHY };
@@ -206,6 +209,24 @@ export function upgradeFollowers(f: FollowerCampaign): FollowerCampaign {
   // The real questions replace the first placeholders, unless those were already edited.
   if (JSON.stringify(next.questions) === JSON.stringify(FIRST_SEED_QUESTIONS)) next = { ...next, questions: SEED_QUESTIONS };
   return next;
+}
+
+function withScreens(p: FollowerPage, s: PageTotals | undefined): FollowerPage {
+  if (!s) return p;
+  const doubled = p.platform === 'instagram' && p.views === 41052;
+  return {
+    ...p,
+    ...(doubled ? { views: s.views } : {}),
+    threeSecondViews: s.threeSecondViews ?? p.threeSecondViews,
+    watchMinutes: s.watchMinutes ?? p.watchMinutes,
+    fromNonFollowers: s.fromNonFollowers,
+    change: {
+      ...p.change,
+      ...(doubled && s.change?.views !== undefined ? { views: s.change.views } : {}),
+      ...(s.change?.threeSecondViews !== undefined ? { threeSecondViews: s.change.threeSecondViews } : {}),
+      ...(s.change?.watchMinutes !== undefined ? { watchMinutes: s.change.watchMinutes } : {}),
+    },
+  };
 }
 
 function missesNovemberFinal(f: FollowerCampaign): boolean {

@@ -205,6 +205,23 @@ describe('reading the November final pack (social report JSON + Ads Manager CSVs
     expect(NOV_30_REPORT.extra?.adStats).toMatchObject({ spend: 525.51, impressions: 88618 });
   });
 
+  it('reads video and non-follower rows in the page totals', async () => {
+    const json = {
+      summary: { report_range: '2026-12-01 to 2026-12-31' },
+      kpis: [
+        { platform: 'Facebook', metric: 'New follows', value: 10, pct_change_vs_prior_30d: 50 },
+        { platform: 'Facebook', metric: '3-second video views', value: 4079, pct_change_vs_prior_30d: 1300 },
+        { platform: 'Facebook', metric: 'Watch time (minutes)', value: 1091, pct_change_vs_prior_30d: 1200 },
+        { platform: 'Facebook', metric: 'Views from non-followers (%)', value: 93.4 },
+        { platform: 'Instagram', metric: 'Reach from non-followers (%)', value: 97.5 },
+      ],
+    };
+    const r = await readFollowerFiles([{ name: 'dec.json', bytes: strToU8(JSON.stringify(json)) }]);
+    expect(r.report?.pages.facebook).toMatchObject({ newFollows: 10, threeSecondViews: 4079, watchMinutes: 1091, fromNonFollowers: { views: 0.934 } });
+    expect(r.report?.pages.facebook?.change).toMatchObject({ follows: 0.5, threeSecondViews: 13, watchMinutes: 12 });
+    expect(r.report?.pages.instagram?.fromNonFollowers).toEqual({ reach: 0.975 });
+  });
+
   it('reads the per-ad Ads Manager report (by ad, age and gender) on its own', async () => {
     const r = await readFollowerFiles(files30.filter((f) => f.name.startsWith('ads_manager_by_ad')));
     expect(r.errors).toEqual([]);
