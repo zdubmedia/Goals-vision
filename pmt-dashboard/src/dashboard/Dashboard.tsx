@@ -10,6 +10,7 @@ import { Icon } from '../ui/Icon';
 import { useChartColors, useThemePref, type ChartColors } from '../ui/theme';
 import { Badge, Card, cx, Drawer, inputClass, Seg } from '../ui/ui';
 import { FOLLOWER_NAV, FollowerView } from './followers/FollowerView';
+import { PLATFORM_NAV, PlatformView } from './followers/PlatformView';
 import { AudienceSection } from './sections/Audience';
 import { BookingsSection } from './sections/Bookings';
 import { CreativesSection } from './sections/Creatives';
@@ -66,8 +67,10 @@ export function Dashboard({
   const [filters, setFilters] = useState<Filters>(initialFilters ?? DEFAULT_FILTERS);
   const followers = state.followers && (mode === 'admin' || state.followers.enabled) ? state.followers : null;
   // Opens on the campaign running now; a saved weekly report (with its own dates) opens on the website ads.
-  const [view, setView] = useState<'followers' | 'website'>(followers && !initialFilters ? 'followers' : 'website');
+  const [view, setView] = useState<'followers' | 'website' | 'platforms'>(followers && !initialFilters ? 'followers' : 'website');
   const showFollowers = view === 'followers' && !!followers;
+  // The admin's private tab: never shown on PMT's link.
+  const showPlatforms = view === 'platforms' && !!followers && mode === 'admin';
   const [glossary, setGlossary] = useState(false);
   const [pref, setPref] = useThemePref();
   const colors = useChartColors();
@@ -134,6 +137,7 @@ export function Dashboard({
                 [
                   ['followers', 'Follower ads', `${fmtRange({ start: followers.start, end: followers.asOf }, false)}`],
                   ['website', 'Website ads', fmtRange(m.dataRange ?? m.range, false)],
+                  ...(mode === 'admin' ? ([['platforms', 'Platform breakdown', 'Only you see this']] as const) : []),
                 ] as const
               ).map(([v, label, dates]) => (
                 <button
@@ -156,7 +160,15 @@ export function Dashboard({
               ))}
             </div>
           )}
-          {showFollowers ? (
+          {showPlatforms ? (
+            <>
+              <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-gold">Only you see this</p>
+              <h1 className="mt-1 font-display text-4xl leading-none tracking-wide sm:text-5xl">Platform breakdown</h1>
+              <p className="mt-2 text-sm text-white/80">
+                {followers.name} · {fmtRange({ start: followers.start, end: followers.asOf })}
+              </p>
+            </>
+          ) : showFollowers ? (
             <>
               <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-gold">Instagram &amp; Facebook follower growth</p>
               <h1 className="mt-1 font-display text-4xl leading-none tracking-wide sm:text-5xl">{followers.name}</h1>
@@ -177,17 +189,19 @@ export function Dashboard({
         </div>
       </header>
 
-      {showFollowers ? (
+      {showFollowers || showPlatforms ? (
         <div className="no-print sticky top-0 z-30 border-b border-line bg-page/95 backdrop-blur">
           <nav aria-label="Sections" className="mx-auto max-w-6xl overflow-x-auto px-4 py-2 sm:px-6">
             <ul className="flex gap-1 text-[13px]">
-              {[...FOLLOWER_NAV, ...(s.sections.resources && state.resources.length ? [{ id: 'files', label: 'Files' }] : [])].map((n) => (
-                <li key={n.id}>
-                  <a href={`#${n.id}`} className="focus-ring block whitespace-nowrap rounded-full px-2.5 py-1 font-semibold text-ink2 hover:bg-surface2 hover:text-ink">
-                    {n.label}
-                  </a>
-                </li>
-              ))}
+              {(showPlatforms ? PLATFORM_NAV : [...FOLLOWER_NAV, ...(s.sections.resources && state.resources.length ? [{ id: 'files', label: 'Files' }] : [])]).map(
+                (n) => (
+                  <li key={n.id}>
+                    <a href={`#${n.id}`} className="focus-ring block whitespace-nowrap rounded-full px-2.5 py-1 font-semibold text-ink2 hover:bg-surface2 hover:text-ink">
+                      {n.label}
+                    </a>
+                  </li>
+                ),
+              )}
             </ul>
           </nav>
         </div>
@@ -219,7 +233,9 @@ export function Dashboard({
 
       <main className="mx-auto max-w-6xl space-y-12 px-4 py-8 sm:px-6 sm:py-10">
         {adminBar}
-        {showFollowers ? (
+        {showPlatforms ? (
+          <PlatformView {...props} f={followers} />
+        ) : showFollowers ? (
           <FollowerView {...props} f={followers} />
         ) : (
           <>

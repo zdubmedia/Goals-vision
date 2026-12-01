@@ -261,9 +261,13 @@ describe('API', () => {
     await call('/api/state', { method: 'PUT', token, body: JSON.stringify({ state: s, baseVersion: s.version }) });
     const shown = await (await call(`/api/report?t=${s.share.token}`)).json();
     expect(shown.followers.ads).toHaveLength(6);
-    // Inbox notes and follow-up flags are for the admin only.
+    // Inbox notes, follow-up flags and the platform breakdown are for the admin only.
     expect(s.followers.inbox).toBeTruthy();
     expect(shown.followers.inbox).toBeUndefined();
+    expect(s.followers.platformSplit).toHaveLength(2);
+    expect(shown.followers.platformSplit).toBeUndefined();
+    expect(shown.followers.placements).toBeUndefined();
+    expect(shown.followers.ageBands).toHaveLength(6);
     const people = shown.followers.leads.people as { name: string; outcome: string; followUp?: boolean }[];
     expect(people.some((p) => 'followUp' in p)).toBe(false);
     expect(people.some((p) => /no reply/i.test(p.outcome))).toBe(false);

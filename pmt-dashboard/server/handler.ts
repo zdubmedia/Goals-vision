@@ -71,9 +71,12 @@ export function clientState(s: AppState): AppState {
   };
 }
 
-/** The follower dashboard as the client sees it: no inbox check, no follow-up flags, no "no reply yet" notes. */
+/**
+ * The follower dashboard as the client sees it: no inbox check, no follow-up flags, no "no reply yet" notes,
+ * and no Facebook vs Instagram spend split or placements (those are on the admin's private platform tab).
+ */
 function clientFollowers(f: FollowerCampaign): FollowerCampaign {
-  const { inbox: _inbox, ...rest } = f;
+  const { inbox: _inbox, platformSplit: _split, placements: _placements, ...rest } = f;
   if (!rest.leads) return rest;
   const people = rest.leads.people.map(({ followUp: _f, ...p }) => (/no reply/i.test(p.outcome) ? { ...p, outcome: '' } : p));
   return { ...rest, leads: { ...rest.leads, people } };

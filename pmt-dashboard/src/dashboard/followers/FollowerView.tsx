@@ -7,7 +7,7 @@ import { Badge, Card, Section } from '../../ui/ui';
 import type { SectionProps } from '../Dashboard';
 import { sanitize } from '../sections/Insights';
 import { ResourcesSection } from '../sections/Resources';
-import { AdsSection, Overview, TestsSection, WhereAdsSection } from './AdsPart';
+import { AdsSection, AudienceSection, Overview, TestsSection } from './AdsPart';
 import { Band } from './bits';
 import { ContentSection, GrowthSection, LeadsSection, ReachSection, WhereSection, WhySection } from './ImpactPart';
 
@@ -15,7 +15,7 @@ const PART_1 = [
   { id: 'f-results', label: 'Results' },
   { id: 'f-ads', label: 'Ads' },
   { id: 'f-tests', label: 'Tests' },
-  { id: 'f-placements', label: 'Placements' },
+  { id: 'f-audience', label: 'Who followed' },
 ];
 const PART_2 = [
   { id: 'f-growth', label: 'Followers' },
@@ -63,7 +63,7 @@ export function FollowerView(props: SectionProps & { f: FollowerCampaign }) {
         <Overview f={f} s={s} short={short} colors={colors} leadsTotal={leads?.total ?? null} hot={leads?.byTemperature.Hot ?? null} />
         <AdsSection f={f} colors={colors} access={access} />
         <TestsSection f={f} colors={colors} />
-        <WhereAdsSection f={f} colors={colors} />
+        <AudienceSection f={f} colors={colors} />
       </Band>
 
       <Band

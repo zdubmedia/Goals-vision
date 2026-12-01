@@ -202,6 +202,10 @@ export function upgradeFollowers(f: FollowerCampaign): FollowerCampaign {
   // November saved before the app-screen numbers were added: Instagram's own views, video and non-follower shares.
   if (next.start === NOV_30_REPORT.periodStart && next.asOf === NOV_30_REPORT.periodEnd && !next.pages.some((p) => p.fromNonFollowers))
     next = { ...next, pages: next.pages.map((p) => withScreens(p, NOV_30_REPORT.pages[p.platform])) };
+  // …or before the Facebook vs Instagram rows carried the whole path (reach, clicks, follows): they fill in.
+  const split = NOV_30_REPORT.extra?.platformSplit;
+  if (next.start === NOV_30_REPORT.periodStart && next.asOf === NOV_30_REPORT.periodEnd && split && (next.platformSplit ?? []).every((r) => r.reach == null))
+    next = { ...next, platformSplit: split };
   next = { ...next, ads: next.ads.map((a) => (a.metaName && FRIENDLY[a.metaName] && a.name === friendlyAdName(a.metaName) ? { ...a, name: FRIENDLY[a.metaName] } : a)) };
   // Newer wording replaces the first text, unless it was already edited.
   if (next.whyHtml === SEED_WHY) next = { ...next, whyHtml: WHY };

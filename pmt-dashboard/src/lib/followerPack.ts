@@ -856,6 +856,18 @@ function adsManagerPieces(rows: Row[]) {
     linkClicks: val(r, 'link_clicks'),
     newFollowers: val(r, 'new_followers_ig_follows_fb_likes') ?? (val(r, 'instagram_follows') ?? 0) + (val(r, 'facebook_page_likes') ?? 0),
   });
+  // The Facebook vs Instagram rows carry the whole path, for the private platform breakdown.
+  const toPlatformRow = (r: Row, label: string): AdBreakdownRow => ({
+    ...toRow(r, label),
+    reach: val(r, 'reach'),
+    frequency: val(r, 'frequency'),
+    uniqueLinkClicks: val(r, 'unique_link_clicks'),
+    clicksAll: val(r, 'clicks_all'),
+    igProfileVisits: val(r, 'instagram_profile_visits'),
+    igFollows: val(r, 'instagram_follows'),
+    fbLikes: val(r, 'facebook_page_likes'),
+    conversations: val(r, 'messaging_conversations_started'),
+  });
   const kind = (r: Row) => text(r.breakdown).toLowerCase();
   // Breakdowns are read at campaign / ad set level; the same breakdown per ad would count twice.
   const whole = (r: Row) => !/^ad$/i.test(text(r.level));
@@ -928,7 +940,7 @@ function adsManagerPieces(rows: Row[]) {
     byAd,
     placements: fold([...placements.values()]),
     platforms: fold(
-      rows.filter((r) => kind(r) === 'platform' && whole(r)).map((r) => toRow(r, text(r.platform))),
+      rows.filter((r) => kind(r) === 'platform' && whole(r)).map((r) => toPlatformRow(r, text(r.platform))),
       true,
     ),
     ages: rows

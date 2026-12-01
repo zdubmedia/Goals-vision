@@ -285,6 +285,15 @@ export interface AdBreakdownRow {
   linkClicks: number | null;
   /** Instagram follows + Facebook likes Meta ties to this row. */
   newFollowers: number | null;
+  /** Details the per-platform breakdown carries (Ads Manager's own columns). */
+  reach?: number | null;
+  frequency?: number | null;
+  uniqueLinkClicks?: number | null;
+  clicksAll?: number | null;
+  igProfileVisits?: number | null;
+  igFollows?: number | null;
+  fbLikes?: number | null;
+  conversations?: number | null;
 }
 
 /** A stretch of the campaign (e.g. before and after new images launched). */

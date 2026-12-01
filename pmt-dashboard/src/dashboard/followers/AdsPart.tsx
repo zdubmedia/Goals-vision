@@ -11,6 +11,7 @@ import { Carousel } from '../../ui/Carousel';
 import { Icon } from '../../ui/Icon';
 import { Badge, Card, cx, InfoTip, Modal, Section } from '../../ui/ui';
 import type { SectionProps } from '../Dashboard';
+import { BENCHMARKS, bandOf, versusTypical, type BenchKey } from '../../lib/benchmarks';
 import { Fact, RankBars, SegBar, Stat, statusLabel } from './bits';
 
 type Summary = ReturnType<typeof summarizeFollowers>;
@@ -148,6 +149,7 @@ export function Overview({
       </div>
 
       <Journey s={s} leadsTotal={leadsTotal} />
+      <CompareCard s={s} short={short} />
       <ThenAndNow f={f} s={s} colors={colors} />
 
       <div className="mt-4">
@@ -223,6 +225,51 @@ function Journey({ s, leadsTotal }: { s: Summary; leadsTotal: number | null }) {
           keep reaching, for free, until they're ready to book.
         </p>
       )}
+    </Card>
+  );
+}
+
+/** The measures where the ads beat published benchmarks, with the sources. Only the good ones show here; all of them are on the admin's private tab. */
+function CompareCard({ s, short }: { s: Summary; short: string }) {
+  const items: { key: BenchKey; value: number | null }[] = [
+    { key: 'linkCtr', value: s.linkCtr },
+    { key: 'ctrAll', value: s.ctrAll },
+    { key: 'cpc', value: s.costPerClick },
+    { key: 'cpm', value: s.cpm },
+    { key: 'costPerFollower', value: s.costPerFollower },
+  ];
+  const good = items.filter((i) => bandOf(i.key, i.value) === 'good');
+  if (good.length < 2) return null;
+  const shown = (key: BenchKey, v: number) => (BENCHMARKS[key].format === 'pct' ? pct(v, 2) : money(v));
+  const sources = [...new Set(good.map((g) => BENCHMARKS[g.key].source))];
+  return (
+    <Card className="mt-4">
+      <p className="text-sm font-semibold text-ink2">How {short}'s ads compare</p>
+      <p className="mt-0.5 text-xs text-muted">Next to published benchmarks for Facebook and Instagram ads.</p>
+      <ul className="mt-2 divide-y divide-line">
+        {good.map(({ key, value }) => {
+          const b = BENCHMARKS[key];
+          const vs = versusTypical(key, value!);
+          return (
+            <li key={key} className="grid grid-cols-[minmax(0,1fr),auto] items-center gap-x-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">{b.label}</p>
+                <p className="text-xs text-muted">
+                  Typical: {b.typical}
+                  {!vs ? ` · good is ${b.bands.good}` : ''}
+                </p>
+              </div>
+              <div className="flex flex-col items-end gap-1">
+                <p className="tabular text-lg font-semibold leading-none">{shown(key, value!)}</p>
+                <Badge tone="good" icon="check">
+                  {vs ?? 'In the good range'}
+                </Badge>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-[11px] text-muted">Sources: {sources.join(' · ')}.</p>
     </Card>
   );
 }
@@ -572,147 +619,124 @@ export function TestsSection({ f, colors }: { f: FollowerCampaign; colors: Color
   );
 }
 
-// ---------- Where the ads ran, and who saw them ----------
+// ---------- Who the ads reached ----------
 
-export function WhereAdsSection({ f, colors }: { f: FollowerCampaign; colors: Colors }) {
-  const placements = f.placements ?? [];
-  const platforms = f.platformSplit ?? [];
+const followCost = (r: AdBreakdownRow) => (r.newFollowers ? r.spend / r.newFollowers : null);
+
+/** New followers from the ads by age, and men vs women. (Where the money went by platform and placement is on the admin's private tab.) */
+export function AudienceSection({ f, colors }: { f: FollowerCampaign; colors: Colors }) {
   const ages = f.ageBands ?? [];
   const genders = f.genders ?? [];
-  if (!placements.length && !platforms.length && !ages.length) return null;
-  const totalSpend = (rows: AdBreakdownRow[]) => rows.reduce((n, r) => n + r.spend, 0) || 1;
-  const cost = (r: AdBreakdownRow) => (r.newFollowers ? r.spend / r.newFollowers : null);
-  const pSpend = totalSpend(placements);
-  // The cheapest follows among placements with a real share of the budget.
-  const cheapest = [...placements].filter((r) => r.spend >= pSpend * 0.05 && cost(r) !== null).sort((a, b) => cost(a)! - cost(b)!)[0];
-  const gSpend = totalSpend(genders);
+  if (!ages.length && !genders.length) return null;
+  const cost = followCost;
+  const gSpend = genders.reduce((n, r) => n + r.spend, 0) || 1;
   const gFollow = genders.reduce((n, r) => n + (r.newFollowers ?? 0), 0) || 1;
   const men = genders.find((g) => /^m/i.test(g.label));
 
   return (
-    <Section
-      id="f-placements"
-      title="Where the ads ran, and who saw them"
-      subtitle="Ads only run to people near PMT's ranges. Meta places them wherever they get the most visits for the money."
-    >
-      {platforms.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {platforms.map((p) => (
-            <Card key={p.label}>
-              <p className="font-semibold">{p.label} placements</p>
-              <dl className="mt-2 grid grid-cols-3 gap-3 text-sm">
-                <div>
-                  <dt className="text-xs text-muted">Share of spend</dt>
-                  <dd className="text-xl font-semibold">{pct(p.spend / totalSpend(platforms), 0)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">New followers</dt>
-                  <dd className="text-xl font-semibold">{int(p.newFollowers)}</dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-muted">Cost each</dt>
-                  <dd className="text-xl font-semibold">{money(cost(p))}</dd>
-                </div>
-              </dl>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      {placements.length > 0 && (
-        <Card className="mt-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-semibold">Placements</p>
-            {cheapest && (
-              <p className="text-xs text-ink2">
-                Cheapest followers: <strong className="text-ink">{cheapest.label}</strong>, {money(cost(cheapest))} each
-              </p>
-            )}
-          </div>
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-xs text-muted">
-                  <th className="py-1.5 pr-3 font-semibold">Placement</th>
-                  <th className="py-1.5 pr-3 text-right font-semibold sm:w-[30%] sm:text-left">Spend</th>
-                  <th className="hidden py-1.5 pr-3 text-right font-semibold sm:table-cell">Visits</th>
-                  <th className="py-1.5 pr-3 text-right font-semibold">New followers</th>
-                  <th className="py-1.5 text-right font-semibold">Cost per follower</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {placements.map((r) => (
-                  <tr key={r.label} className={cx(r === cheapest && 'font-semibold')}>
-                    <td className="py-2 pr-3">{r.label}</td>
-                    <td className="py-2 pr-3">
-                      <span className="flex items-center justify-end gap-2 sm:justify-start">
-                        <span className="hidden h-2.5 flex-1 sm:block">
-                          <span className="block h-full rounded-r-[4px]" style={{ width: `${(r.spend / pSpend) * 100}%`, background: colors.loc[0] }} />
-                        </span>
-                        <span className="tabular text-right sm:w-20">{money(r.spend, 0)}</span>
-                      </span>
-                    </td>
-                    <td className="tabular hidden py-2 pr-3 text-right sm:table-cell">{int(r.visits)}</td>
-                    <td className="tabular py-2 pr-3 text-right">{int(r.newFollowers)}</td>
-                    <td className="tabular py-2 text-right">{money(cost(r))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-2 text-xs text-muted">
-            Followers here are the ones Meta can tie to a placement (Instagram follows + Facebook likes), so they add up to less than all new follows.
-          </p>
-        </Card>
-      )}
-
-      {(ages.length > 0 || genders.length > 0) && (
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr),minmax(0,1fr)] lg:items-start">
-          {ages.length > 0 && (
-            <Card>
-              <p className="text-sm font-semibold">New followers by age</p>
-              <div className="mt-3">
-                <RankBars
-                  label="New followers by age"
-                  color={colors.accent}
-                  rows={ages.map((a) => ({
-                    label: a.label,
-                    value: a.newFollowers ?? 0,
-                    shown: int(a.newFollowers),
-                    sub: cost(a) !== null ? `${money(cost(a))} each` : undefined,
-                  }))}
-                />
-              </div>
-            </Card>
-          )}
-          {men && (
-            <Card>
-              <p className="text-sm font-semibold">Men and women</p>
-              <p className="mt-2 text-3xl font-semibold">{pct((men.newFollowers ?? 0) / gFollow, 0)}</p>
-              <p className="text-sm text-ink2">of the new followers from the ads were men, from {pct(men.spend / gSpend, 0)} of the spend.</p>
-              <div className="mt-3">
-                <SegBar
-                  label="New followers from the ads, men and women"
-                  parts={genders.map((g) => ({
-                    label: /^m/i.test(g.label) ? 'Men' : /^f|^w/i.test(g.label) ? 'Women' : g.label,
-                    value: g.newFollowers ?? 0,
-                    color: /^m/i.test(g.label) ? colors.loc[0] : /^f|^w/i.test(g.label) ? colors.loc[2] : colors.mutedMark,
-                    text: /^m/i.test(g.label) ? '#fff' : undefined,
-                  }))}
-                />
-              </div>
-              {genders
-                .filter((g) => g !== men)
-                .map((g) => (
-                  <p key={g.label} className="mt-2 text-sm text-ink2">
-                    {/^f/i.test(g.label) ? 'Women' : g.label}: {int(g.newFollowers)} new followers, {money(cost(g))} each
-                    {men && cost(men) !== null && cost(g)! < cost(men)! ? ', cheaper than men' : ''}.
-                  </p>
-                ))}
-            </Card>
-          )}
-        </div>
-      )}
+    <Section id="f-audience" title="Who followed from the ads" subtitle="The ads only run to people near PMT's ranges. Here's who followed, by age and by men and women.">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr),minmax(0,1fr)] lg:items-start">
+        {ages.length > 0 && (
+          <Card>
+            <p className="text-sm font-semibold">New followers by age</p>
+            <div className="mt-3">
+              <RankBars
+                label="New followers by age"
+                color={colors.accent}
+                rows={ages.map((a) => ({
+                  label: a.label,
+                  value: a.newFollowers ?? 0,
+                  shown: int(a.newFollowers),
+                  sub: cost(a) !== null ? `${money(cost(a))} each` : undefined,
+                }))}
+              />
+            </div>
+          </Card>
+        )}
+        {men && (
+          <Card>
+            <p className="text-sm font-semibold">Men and women</p>
+            <p className="mt-2 text-3xl font-semibold">{pct((men.newFollowers ?? 0) / gFollow, 0)}</p>
+            <p className="text-sm text-ink2">of the new followers from the ads were men, from {pct(men.spend / gSpend, 0)} of the spend.</p>
+            <div className="mt-3">
+              <SegBar
+                label="New followers from the ads, men and women"
+                parts={genders.map((g) => ({
+                  label: /^m/i.test(g.label) ? 'Men' : /^f|^w/i.test(g.label) ? 'Women' : g.label,
+                  value: g.newFollowers ?? 0,
+                  color: /^m/i.test(g.label) ? colors.loc[0] : /^f|^w/i.test(g.label) ? colors.loc[2] : colors.mutedMark,
+                  text: /^m/i.test(g.label) ? '#fff' : undefined,
+                }))}
+              />
+            </div>
+            {genders
+              .filter((g) => g !== men)
+              .map((g) => (
+                <p key={g.label} className="mt-2 text-sm text-ink2">
+                  {/^f/i.test(g.label) ? 'Women' : g.label}: {int(g.newFollowers)} new followers, {money(cost(g))} each
+                  {men && cost(men) !== null && cost(g)! < cost(men)! ? ', cheaper than men' : ''}.
+                </p>
+              ))}
+          </Card>
+        )}
+      </div>
     </Section>
+  );
+}
+
+/** Spend and followers by placement (Facebook Feed, Instagram Reels, …). Admin only. */
+export function PlacementsCard({ f, colors }: { f: FollowerCampaign; colors: Colors }) {
+  const placements = f.placements ?? [];
+  if (!placements.length) return null;
+  const cost = followCost;
+  const pSpend = placements.reduce((n, r) => n + r.spend, 0) || 1;
+  // The cheapest follows among placements with a real share of the budget.
+  const cheapest = [...placements].filter((r) => r.spend >= pSpend * 0.05 && cost(r) !== null).sort((a, b) => cost(a)! - cost(b)!)[0];
+  return (
+    <Card>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-semibold">Placements</p>
+        {cheapest && (
+          <p className="text-xs text-ink2">
+            Cheapest followers: <strong className="text-ink">{cheapest.label}</strong>, {money(cost(cheapest))} each
+          </p>
+        )}
+      </div>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted">
+              <th className="py-1.5 pr-3 font-semibold">Placement</th>
+              <th className="py-1.5 pr-3 text-right font-semibold sm:w-[30%] sm:text-left">Spend</th>
+              <th className="hidden py-1.5 pr-3 text-right font-semibold sm:table-cell">Visits</th>
+              <th className="py-1.5 pr-3 text-right font-semibold">Followers</th>
+              <th className="py-1.5 text-right font-semibold">Cost per follower</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {placements.map((r) => (
+              <tr key={r.label} className={cx(r === cheapest && 'font-semibold')}>
+                <td className="py-2 pr-3">{r.label}</td>
+                <td className="py-2 pr-3">
+                  <span className="flex items-center justify-end gap-2 sm:justify-start">
+                    <span className="hidden h-2.5 flex-1 sm:block">
+                      <span className="block h-full rounded-r-[4px]" style={{ width: `${(r.spend / pSpend) * 100}%`, background: colors.loc[0] }} />
+                    </span>
+                    <span className="tabular text-right sm:w-20">{money(r.spend, 0)}</span>
+                  </span>
+                </td>
+                <td className="tabular hidden py-2 pr-3 text-right sm:table-cell">{int(r.visits)}</td>
+                <td className="tabular py-2 pr-3 text-right">{int(r.newFollowers)}</td>
+                <td className="tabular py-2 text-right">{money(cost(r))}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        Followers per placement are what Ads Manager ties to it: Instagram follows + Facebook likes (not Facebook follows), so they add up to less than all the follows
+        from the ads.
+      </p>
+    </Card>
   );
 }
