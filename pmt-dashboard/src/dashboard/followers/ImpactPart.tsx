@@ -1,6 +1,6 @@
 // Part 2 of the follower dashboard: what the ads and the daily content did for the pages.
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { addDays, fmtDate, fmtRange } from '../../lib/dates';
 import { PLATFORM_LABEL, type summarizeFollowers } from '../../lib/followers';
@@ -23,7 +23,6 @@ const platColor = (p: Platform, colors: Colors) => (p === 'instagram' ? colors.a
 
 export function GrowthSection({ f, s, colors, short }: { f: FollowerCampaign; s: Summary; colors: Colors; short: string }) {
   const pages = byPlatform(f.pages);
-  const pace = f.pace ?? [];
   return (
     <Section
       id="f-growth"
@@ -40,25 +39,6 @@ export function GrowthSection({ f, s, colors, short }: { f: FollowerCampaign; s:
           Before any ads, {short} had about <strong className="text-ink">{int(s.sinceBeforeAds.total)}</strong> followers. Now it's{' '}
           <strong className="text-ink">{int(s.nowTotal)}</strong>, up <strong className="text-ink">{pct(s.sinceBeforeAds.growth, 0)}</strong>.
         </p>
-      )}
-      {pace.length > 1 && (
-        <Card className="mt-4">
-          <p className="text-sm font-semibold text-ink2">New followers a day, Instagram and Facebook together</p>
-          <div className="mt-3">
-            <RankBars
-              label="New followers a day"
-              color={colors.accent}
-              quiet={colors.mutedMark}
-              rows={pace.map((p, i) => ({ label: p.label, value: p.perDay, shown: p.perDay.toFixed(1), strong: i === pace.length - 1 }))}
-            />
-          </div>
-          {pace[0].perDay > 0 && (
-            <p className="mt-3 text-sm text-ink2">
-              That's about <strong className="text-ink">{Math.round(pace[pace.length - 1].perDay / pace[0].perDay)} times</strong> as many new followers a day as before
-              any ads.
-            </p>
-          )}
-        </Card>
       )}
       {(f.daily?.length ?? 0) >= 3 ? <FollowsPerDay f={f} colors={colors} /> : <GrowthChart f={f} colors={colors} />}
     </Section>
@@ -305,7 +285,6 @@ const TEMPERATURE: Record<string, { label: string; tone: 'accent' | 'gold' | 'ne
 const tempOf = (t: string) => TEMPERATURE[t] ?? { label: t, tone: 'neutral' as const };
 
 export function LeadsSection({ f, s, colors, short, admin }: { f: FollowerCampaign; s: Summary; colors: Colors; short: string; admin: boolean }) {
-  const [all, setAll] = useState(false);
   const leads = f.leads;
   if (!leads && !f.questions.length && s.messagers === null) return null;
   if (!leads) return <OldMessages f={f} s={s} short={short} />;
@@ -319,15 +298,18 @@ export function LeadsSection({ f, s, colors, short, admin }: { f: FollowerCampai
     value: v,
     ...(segColor[k] ?? { color: colors.mutedMark, text: colors.ink }),
   }));
-  const order = (l: Lead) => ['Hot', 'Warm', 'Early'].indexOf(l.temperature);
-  const people = [...leads.people].sort((a, b) => order(a) - order(b));
-  const shown = all ? people : people.slice(0, 6);
+  const groups = ['Hot', 'Warm', 'Early', ...new Set(leads.people.map((l) => l.temperature))]
+    .filter((t, i, all) => all.indexOf(t) === i)
+    .map((t) => ({ t, people: leads.people.filter((l) => l.temperature === t) }))
+    .filter((g) => g.people.length);
   return (
     <Section
       id="f-messages"
       title="People reaching out"
-      subtitle={`Every message and comment from someone asking about a class. These are the followers on their way to becoming students.`}
+      subtitle="Every message and comment in the month, sorted by why people reached out, and everyone who asked about a class by name."
     >
+      {leads.kinds && leads.kinds.length > 1 && <KindsCard kinds={leads.kinds} total={leads.total} />}
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.1fr),minmax(0,1fr)] lg:items-start">
         <Card>
           <div className="flex items-end gap-3">
@@ -390,20 +372,15 @@ export function LeadsSection({ f, s, colors, short, admin }: { f: FollowerCampai
         </div>
       </div>
 
-      {people.length > 0 && (
-        <>
-          <p className="mt-6 text-sm font-semibold">The conversations</p>
-          <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {shown.map((l, i) => (
-              <LeadCard key={`${l.name}-${i}`} l={l} admin={admin} />
+      {groups.length > 0 && (
+        <div className="mt-6">
+          <p className="text-base font-semibold">Who asked about a class, and what they want</p>
+          <div className="mt-3 space-y-4">
+            {groups.map((g) => (
+              <PeopleGroup key={g.t} temperature={g.t} people={g.people} admin={admin} />
             ))}
           </div>
-          {people.length > 6 && (
-            <button type="button" onClick={() => setAll(!all)} className="focus-ring mt-3 rounded text-sm font-semibold text-accentink hover:underline">
-              {all ? 'Show fewer' : `Show all ${people.length}`}
-            </button>
-          )}
-        </>
+        </div>
       )}
 
       {leads.goodSigns.length > 0 && (
@@ -424,33 +401,102 @@ export function LeadsSection({ f, s, colors, short, admin }: { f: FollowerCampai
   );
 }
 
-function LeadCard({ l, admin }: { l: Lead; admin: boolean }) {
-  const t = tempOf(l.temperature);
-  const where = [l.range || l.from, l.interest].filter(Boolean).join(' · ');
+/** Every message and comment, by why people reached out. */
+function KindsCard({ kinds, total }: { kinds: NonNullable<NonNullable<FollowerCampaign['leads']>['kinds']>; total: number }) {
+  const messages = kinds.reduce((n, k) => n + k.messages, 0);
+  const comments = kinds.reduce((n, k) => n + k.comments, 0);
+  const asked = kinds.find((k) => /class/i.test(k.label));
   return (
-    <Card className="flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-semibold leading-snug">{l.name}</p>
-          <p className="text-xs text-muted">{[l.source === 'DM' ? `Message on ${l.platform}` : `Comment on ${l.platform}`, l.date].filter(Boolean).join(' · ')}</p>
-        </div>
-        <div className="flex flex-col items-end gap-1">
-          <Badge tone={t.tone}>{t.label}</Badge>
-          {admin && l.followUp && (
-            <Badge tone="warn" icon="alert">
-              Follow up
-            </Badge>
-          )}
-        </div>
+    <Card className="mb-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-semibold">Everyone who reached out, sorted</p>
+        <p className="text-xs text-muted">
+          {int(messages)} message threads · {int(comments)} commenters
+        </p>
       </div>
-      {where && <p className="text-xs font-semibold text-ink2">{where}</p>}
-      {l.asked && <p className="text-sm">{l.asked}</p>}
-      {l.outcome && (
-        <p className="border-l-2 border-line pl-2 text-xs text-ink2">
-          <span className="font-semibold">Answer: </span>
-          {l.outcome}
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted">
+              <th className="py-1.5 pr-3 font-semibold">Why they reached out</th>
+              <th className="py-1.5 pr-3 text-right font-semibold">Messages</th>
+              <th className="py-1.5 text-right font-semibold">Comments</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {kinds.map((k) => {
+              const main = k === asked;
+              return (
+                <tr key={k.label} className={cx(main && 'font-semibold')}>
+                  <td className="py-2 pr-3">
+                    <span className="inline-flex items-center gap-2">
+                      <span aria-hidden className={cx('h-2.5 w-2.5 rounded-full', main ? 'bg-accent' : 'bg-line')} />
+                      {k.label}
+                    </span>
+                  </td>
+                  <td className="tabular py-2 pr-3 text-right">{k.messages || '—'}</td>
+                  <td className="tabular py-2 text-right">{k.comments || '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {asked && (
+        <p className="mt-2 text-xs text-muted">
+          {int(total)} different people asked about a class; some commented first and then messaged, so they show up in both columns.
         </p>
       )}
+    </Card>
+  );
+}
+
+/** "DM" → "Message", "Comment -> DM" → "Comment, then a message". */
+const sourceLabel = (src: string) => (/comment.*(dm|message)/i.test(src) ? 'Comment, then a message' : /^dm|message/i.test(src) ? 'Message' : src || 'Comment');
+
+function PeopleGroup({ temperature, people, admin }: { temperature: string; people: Lead[]; admin: boolean }) {
+  const t = tempOf(temperature);
+  return (
+    <Card className="!p-0">
+      <div className="flex items-center gap-2 border-b border-line px-4 py-3 sm:px-5">
+        <Badge tone={t.tone}>{t.label}</Badge>
+        <span className="text-sm text-ink2">
+          {people.length} {people.length === 1 ? 'person' : 'people'}
+        </span>
+      </div>
+      <ul className="divide-y divide-line">
+        {people.map((l, i) => {
+          const wants = [l.interest, l.range || l.from].filter(Boolean).join(' · ');
+          return (
+            <li key={`${l.name}-${i}`} className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-[minmax(0,13rem),minmax(0,1fr)] sm:gap-4 sm:px-5">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2 font-semibold leading-snug">
+                  {l.name}
+                  {admin && l.followUp && (
+                    <Badge tone="warn" icon="alert">
+                      Follow up
+                    </Badge>
+                  )}
+                </p>
+                <p className="text-xs text-muted">{[`${sourceLabel(l.source)} on ${l.platform}`, l.date].filter(Boolean).join(' · ')}</p>
+              </div>
+              <div className="min-w-0 space-y-1">
+                {wants && (
+                  <p className="text-sm">
+                    <span className="font-semibold">Wants:</span> {wants}
+                  </p>
+                )}
+                {l.asked && <p className="text-sm text-ink2">{l.asked}</p>}
+                {l.outcome && (
+                  <p className="text-xs text-muted">
+                    <span className="font-semibold">{`PMT's answer:`}</span> {l.outcome}
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </Card>
   );
 }

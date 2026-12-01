@@ -1,27 +1,28 @@
 // The November 2026 final report (Nov 1–30, pulled Dec 1 from Business Suite and Ads Manager),
-// as read by readFollowerFiles from PMT_November_2026_Final_Dashboard_Report.zip and
-// pmt_meta_ads_2026-11_csv_files.zip. Instagram hadn't reported Nov 30's follows yet, so the
-// daily follows stop at Nov 29.
+// as read by readFollowerFiles from PMT_November_2026_Final_Dashboard_Report.zip,
+// pmt_meta_ads_2026-11_csv_files.zip and the per-ad Ads Manager report (by ad, age and gender).
+// Instagram hadn't reported Nov 30's follows yet, so the daily follows stop at Nov 29.
 
 import type { FollowerReport } from '../followerReport';
 
-export const NOV_30_REPORT: FollowerReport = {
+/** Exactly what the files say. */
+export const NOV_30_FILES: FollowerReport = {
   periodStart: '2026-11-01',
   periodEnd: '2026-11-30',
   campaign: "NTC - PMT follower ads Nov'26",
   totals: {
-    spend: 525.45,
+    spend: 525.52,
     reach: 43473,
-    impressions: 88610,
+    impressions: 88619,
     igFollows: 190,
     results: 3111,
   },
   ads: [
     {
       metaName: 'ad3 - Learn2Ride the right way',
-      spend: 306.33,
+      spend: 306.35,
       reach: 33559,
-      impressions: 57222,
+      impressions: 56861,
       igFollows: 99,
       results: 1968,
       followsCredited: 242,
@@ -33,9 +34,9 @@ export const NOV_30_REPORT: FollowerReport = {
     },
     {
       metaName: 'Learn right way V2 staging hi',
-      spend: 120.72,
+      spend: 120.56,
       reach: 14224,
-      impressions: 19932,
+      impressions: 19828,
       igFollows: 49,
       results: 635,
       followsCredited: 111,
@@ -47,9 +48,9 @@ export const NOV_30_REPORT: FollowerReport = {
     },
     {
       metaName: 'ad4 - parents under21',
-      spend: 51.34,
+      spend: 51.33,
       reach: 4165,
-      impressions: 5738,
+      impressions: 5718,
       igFollows: 26,
       results: 249,
       followsCredited: 39,
@@ -63,7 +64,7 @@ export const NOV_30_REPORT: FollowerReport = {
       metaName: 'ad 2 - dreading DMV test',
       spend: 21.75,
       reach: 2149,
-      impressions: 3312,
+      impressions: 3296,
       igFollows: 13,
       results: 146,
       followsCredited: 17,
@@ -77,7 +78,7 @@ export const NOV_30_REPORT: FollowerReport = {
       metaName: 'ad1 - Been off the Bike 4 years?',
       spend: 18.77,
       reach: 1850,
-      impressions: 1991,
+      impressions: 1983,
       igFollows: 2,
       results: 79,
       followsCredited: 6,
@@ -91,7 +92,7 @@ export const NOV_30_REPORT: FollowerReport = {
       metaName: 'Learn right way V3 white helmet',
       spend: 6.76,
       reach: 807,
-      impressions: 936,
+      impressions: 933,
       igFollows: 1,
       results: 34,
       followsCredited: 4,
@@ -358,9 +359,9 @@ export const NOV_30_REPORT: FollowerReport = {
   ],
   extra: {
     adStats: {
-      spend: 525.45,
+      spend: 525.52,
       reach: 43473,
-      impressions: 88610,
+      impressions: 88619,
       frequency: 2.04,
       visits: 3111,
       igProfileVisits: 972,
@@ -1036,6 +1037,43 @@ export const NOV_30_REPORT: FollowerReport = {
         '"I enjoyed your classes last weekend." (Thomas S.)',
         'Mentioned PMT in their Story. (Jeffrey M.)',
       ],
+      kinds: [
+        {
+          label: 'Asked about a class',
+          messages: 9,
+          comments: 13,
+        },
+        {
+          label: 'Just said hi',
+          messages: 2,
+          comments: 0,
+        },
+        {
+          label: 'Past students and other riders',
+          messages: 9,
+          comments: 0,
+        },
+        {
+          label: 'Help with a giveaway or order',
+          messages: 1,
+          comments: 1,
+        },
+        {
+          label: 'Outside the area',
+          messages: 0,
+          comments: 1,
+        },
+        {
+          label: 'Feedback on a post',
+          messages: 0,
+          comments: 1,
+        },
+        {
+          label: 'Spam or unreadable',
+          messages: 4,
+          comments: 0,
+        },
+      ],
     },
     inbox: {
       platforms: [
@@ -1158,4 +1196,13 @@ export const NOV_30_REPORT: FollowerReport = {
       },
     ],
   },
+};
+
+/** Ads Manager's own on-screen totals (Dec 1): a cent and one ad view off the sum of the export's rows. */
+const SCREEN = { spend: 525.51, impressions: 88618 };
+
+export const NOV_30_REPORT: FollowerReport = {
+  ...NOV_30_FILES,
+  totals: { ...NOV_30_FILES.totals!, ...SCREEN },
+  extra: { ...NOV_30_FILES.extra, adStats: { ...NOV_30_FILES.extra!.adStats!, ...SCREEN } },
 };

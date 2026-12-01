@@ -4,6 +4,7 @@ import { applyFollowerReport, friendlyAdName, parseFollowerReport } from '../fol
 import { seedFollowers, summarizeFollowers, upgradeFollowers } from '../followers';
 import { DEFAULT_SETTINGS } from '../seed';
 import { tableFromCsv } from '../tabular';
+import type { FollowerCampaign } from '../types';
 
 const csv = readFileSync(new URL('./fixtures/follower-report-nov11.csv', import.meta.url), 'utf8');
 
@@ -59,9 +60,12 @@ describe('follower campaign', () => {
       'Learn to ride the right way (V3, white helmet)',
     ]);
     expect(f.ads.map((a) => a.status)).toEqual(['Active', 'Active', 'Paused', 'Paused', 'Active', 'Paused']);
-    expect(s.spend).toBeCloseTo(525.45);
-    expect(s.adFollows).toBe(419); // Business Suite's "Follows or likes" credited to the ads
-    expect(s.igFollows! + s.fbLikes!).toBe(344); // Ads Manager's stricter count
+    expect(s.spend).toBeCloseTo(525.51); // Ads Manager's on-screen total
+    expect(s.adFollows).toBe(419); // follows Meta ties to a tap on an ad
+    expect([s.igFollows, s.fbFollows]).toEqual([190, 229]);
+    expect(s.linkClicks).toBe(2152);
+    expect(s.igProfileVisits).toBe(972);
+    expect(s.fbPageVisits).toBe(2139);
     expect(s.profileVisits).toBe(3111);
     expect(s.adReach).toBe(43473);
     expect(s.newFollows).toBe(507);
@@ -81,7 +85,7 @@ describe('follower campaign', () => {
     expect(s.costPerAdFollower).toBeCloseTo(1.25, 2);
     expect(s.previous?.costPerFollower).toBeCloseTo(6.0, 1);
     expect(Math.round(s.previous!.timesBetter!)).toBe(6);
-    expect(s.linkCtr).toBeCloseTo(2152 / 88610, 4);
+    expect(s.linkCtr).toBeCloseTo(2152 / 88618, 4);
   });
 
   it('compares follows a day with the stretch that had no ads at all', () => {
@@ -96,9 +100,35 @@ describe('follower campaign', () => {
 
   it('shows what it takes to pay for the ads at a 14% margin', () => {
     expect(s.profitPerStudent).toBeCloseTo(59.5);
-    // $525.45 ÷ $59.50 = 8.83, so 9 students: about 1 in 56 of 507 followers.
+    // $525.51 ÷ $59.50 = 8.83, so 9 students: about 1 in 56 of 507 followers.
     expect(s.breakEvenStudents).toBe(9);
     expect(Math.round(1 / s.breakEvenShare!)).toBe(56);
+  });
+
+  it('fills in November when it was saved from files the old upload box misread', () => {
+    // The old box read every ad's visits and follows as 0 and had no Ads Manager totals.
+    const misread: FollowerCampaign = {
+      ...f,
+      updatedAt: '2026-12-01T18:00:00.000Z',
+      adStats: undefined,
+      ads: f.ads.map((a) => ({
+        ...a,
+        profileVisits: 0,
+        follows: 0,
+        name: a.id.startsWith('fad-new') ? friendlyAdName(a.metaName!) : a.name,
+        imageKeys: a.id === 'fad-3' ? ['img-1'] : undefined,
+      })),
+      whyHtml: '<p>My own words</p>',
+      enabled: true,
+    };
+    const up = upgradeFollowers(misread);
+    const u = summarizeFollowers(up, DEFAULT_SETTINGS);
+    expect([u.profileVisits, u.linkClicks, u.adFollows, u.spend]).toEqual([3111, 2152, 419, 525.51]);
+    expect(up.ads.find((a) => a.id === 'fad-3')).toMatchObject({ profileVisits: 1968, follows: 242, imageKeys: ['img-1'] });
+    expect(up.ads.map((a) => a.name)).toContain('Learn to ride the right way (V2, new photo)');
+    expect(up).toMatchObject({ whyHtml: '<p>My own words</p>', enabled: true, updatedAt: '2026-12-01T18:00:00.000Z' });
+    // Once filled in, it's left alone.
+    expect(upgradeFollowers(up)).toEqual(up);
   });
 
   it('leaves a campaign someone already saved alone, apart from filling in Ads Manager names', () => {

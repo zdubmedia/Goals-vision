@@ -346,6 +346,8 @@ export interface LeadStats {
   topQuestions: string[];
   people: Lead[];
   goodSigns: string[];
+  /** Everyone who messaged or commented, sorted by why ("Asked about a class", "Just said hi", …). */
+  kinds?: { label: string; messages: number; comments: number }[];
 }
 
 /** Inbox health. Only the admin sees this. */

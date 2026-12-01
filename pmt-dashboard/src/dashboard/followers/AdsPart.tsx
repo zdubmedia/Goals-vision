@@ -38,10 +38,24 @@ function adName(f: FollowerCampaign, meta: string): string {
 
 // ---------- The month in one look ----------
 
-export function Overview({ f, s, short, leadsTotal, hot }: { f: FollowerCampaign; s: Summary; short: string; leadsTotal: number | null; hot: number | null }) {
+export function Overview({
+  f,
+  s,
+  short,
+  colors,
+  leadsTotal,
+  hot,
+}: {
+  f: FollowerCampaign;
+  s: Summary;
+  short: string;
+  colors: Colors;
+  leadsTotal: number | null;
+  hot: number | null;
+}) {
   const month = wholeMonth(f);
-  const net = s.unfollows !== null ? s.netFollows : s.newFollows;
   const [all, setAll] = useState(false);
+  const perDollar = s.costPerFollower ? 1 / s.costPerFollower : null;
   return (
     <Section
       id="f-results"
@@ -52,27 +66,26 @@ export function Overview({ f, s, short, leadsTotal, hot }: { f: FollowerCampaign
         <div className="grid grid-cols-1 gap-6 p-5 sm:grid-cols-[auto,minmax(0,1fr)] sm:items-center sm:p-7">
           <div>
             <p className="flex items-center gap-1.5 text-sm font-semibold text-white/80">
-              {s.unfollows !== null ? 'New followers (net)' : 'New followers'} <InfoTip term="netFollowers" />
+              New followers <InfoTip term="newFollowers" />
             </p>
-            <p className="mt-1 text-6xl font-semibold leading-none tracking-tight text-white sm:text-7xl">+{int(net)}</p>
-            {s.growth !== null && (
-              <p className="mt-2 text-sm text-white/80">
-                up {pct(s.growth, 0)} in {s.days} days
-              </p>
-            )}
+            <p className="mt-1 text-6xl font-semibold leading-none tracking-tight text-white sm:text-7xl">{int(s.newFollows)}</p>
+            <p className="mt-2 text-sm text-white/80">in {s.days} days, Instagram and Facebook</p>
           </div>
-          <div className="max-w-xl space-y-2">
+          <div className="max-w-xl space-y-3">
             <p className="text-lg leading-snug text-white/90 sm:text-xl">
-              For <strong className="text-white">{money(s.spend)}</strong> in follower ads, {short} grew from <strong className="text-white">{int(s.startTotal)}</strong>{' '}
-              to <strong className="text-white">{int(s.nowTotal)}</strong> followers. That's <strong className="text-gold">{money(s.costPerFollower)}</strong> per new
-              follower.
+              For <strong className="text-white">{money(s.spend)}</strong> in follower ads, {short} gained <strong className="text-white">{int(s.newFollows)}</strong> new
+              followers. That's <strong className="text-gold">{money(s.costPerFollower)}</strong> per new follower
+              {perDollar !== null && perDollar >= 0.9 && perDollar <= 1.1 ? ', about one new follower for every dollar spent' : ''}.
             </p>
             {s.previous?.timesBetter && s.previous.timesBetter >= 1.5 && (
               <p className="text-sm text-white/80">
                 {s.previous.label} cost about {money(s.previous.costPerFollower)} per new follower, so this is about{' '}
-                <strong className="text-white">{Math.round(s.previous.timesBetter)} times</strong> more efficient.
+                <strong className="text-white">{Math.round(s.previous.timesBetter)} times</strong> better.
               </p>
             )}
+            <p className="text-sm text-white/70">
+              Followers now: <strong className="text-white">{int(s.nowTotal)}</strong>, up from {int(s.startTotal)} on {fmtDate(f.start)}.
+            </p>
           </div>
         </div>
       </Card>
@@ -85,15 +98,27 @@ export function Overview({ f, s, short, leadsTotal, hot }: { f: FollowerCampaign
           value={s.adReach !== null ? compact(s.adReach) : compact(s.adViews)}
           note={s.adReach !== null ? `${compact(s.adViews)} ad views${s.frequency ? `, about ${s.frequency.toFixed(1)} per person` : ''}` : 'Times the ads were seen'}
         />
-        <Stat label="Visits to the pages" term="adVisits" value={int(s.profileVisits)} note={s.costPerVisit !== null ? `${money(s.costPerVisit)} each` : undefined} />
         <Stat
-          label="Link clicks"
-          term="linkClicks"
-          value={s.linkClicks !== null ? int(s.linkClicks) : '—'}
-          note={s.linkCtr !== null ? `${pct(s.linkCtr, 2)} click-through rate${s.costPerClick !== null ? ` · ${money(s.costPerClick)} each` : ''}` : undefined}
+          label="Visits to the pages"
+          term="adVisits"
+          value={int(s.profileVisits)}
+          note={[
+            s.igProfileVisits !== null && s.fbPageVisits !== null ? `Instagram ${int(s.igProfileVisits)} · Facebook ${int(s.fbPageVisits)}` : null,
+            s.costPerVisit !== null ? `${money(s.costPerVisit)} each` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         />
+        {s.linkClicks !== null && (
+          <Stat
+            label="Link clicks"
+            term="linkClicks"
+            value={int(s.linkClicks)}
+            note={s.linkCtr !== null ? `${pct(s.linkCtr, 2)} click-through rate${s.costPerClick !== null ? ` · ${money(s.costPerClick)} each` : ''}` : undefined}
+          />
+        )}
         <Stat
-          label="New follows"
+          label="New followers"
           term="newFollowers"
           value={int(s.newFollows)}
           note={f.pages.map((p) => `${p.platform === 'instagram' ? 'Instagram' : 'Facebook'} ${int(p.follows)}`).join(' · ')}
@@ -102,37 +127,37 @@ export function Overview({ f, s, short, leadsTotal, hot }: { f: FollowerCampaign
           label="Cost per new follower"
           term="costPerFollower"
           value={money(s.costPerFollower)}
-          note={s.previous ? `${s.previous.label}: ${money(s.previous.costPerFollower)}` : 'Ad spend ÷ every new follow'}
+          note={s.previous ? `${s.previous.label}: ${money(s.previous.costPerFollower)}` : 'Ad spend ÷ new followers'}
         />
-        <Stat
-          label="Follows credited to the ads"
-          term="adFollows"
-          value={int(s.adFollows)}
-          note={[
-            s.creditedShare !== null ? `${pct(s.creditedShare, 0)} of new follows` : null,
-            s.costPerAdFollower !== null ? `${money(s.costPerAdFollower)} each` : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        />
-        <Stat
-          label="Asked about a class"
-          term="interested"
-          value={leadsTotal !== null ? int(leadsTotal) : s.messagers !== null ? int(s.messagers) : '—'}
-          note={hot ? `${hot} ready to sign up` : leadsTotal === null ? 'People who messaged' : undefined}
-        />
+        {s.clicksAll !== null && (
+          <Stat
+            label="All clicks on the ads"
+            term="clicksAll"
+            value={int(s.clicksAll)}
+            note={s.ctrAll !== null ? `${pct(s.ctrAll, 2)} of ad views clicked (any kind of click)` : undefined}
+          />
+        )}
+        {(leadsTotal !== null || s.messagers !== null) && (
+          <Stat
+            label="Asked about a class"
+            term="interested"
+            value={int(leadsTotal ?? s.messagers)}
+            note={hot ? `${hot} ready to sign up` : leadsTotal === null ? 'People who messaged' : undefined}
+          />
+        )}
       </div>
 
       <Journey s={s} leadsTotal={leadsTotal} />
+      <ThenAndNow f={f} s={s} colors={colors} />
 
       <div className="mt-4">
         <button
           type="button"
           aria-expanded={all}
           onClick={() => setAll(!all)}
-          className="focus-ring inline-flex items-center gap-1 rounded text-sm font-semibold text-accentink hover:underline"
+          className="focus-ring inline-flex items-center gap-1 rounded text-sm font-semibold text-accentink transition-colors hover:underline"
         >
-          <Icon name="chevron" className={cx('h-4 w-4 transition', !all && '-rotate-90')} />
+          <Icon name="chevron" className={cx('h-4 w-4 transition-transform duration-200 ease-out', !all && '-rotate-90')} />
           {all ? 'Hide' : 'See'} every ad number
         </button>
         {all && <AllNumbers s={s} />}
@@ -141,36 +166,126 @@ export function Overview({ f, s, short, leadsTotal, hot }: { f: FollowerCampaign
   );
 }
 
-/** Ad → visit → follow → asked about a class, with the rate between each step. */
+/** Ad → visit → follow → asked about a class: each step's share of the one before, and what each step cost. */
 function Journey({ s, leadsTotal }: { s: Summary; leadsTotal: number | null }) {
   const steps = [
-    { label: 'Saw an ad', value: s.adReach },
-    { label: 'Visited the pages', value: s.profileVisits },
-    { label: 'Followed PMT', value: s.newFollows },
-    { label: 'Asked about a class', value: leadsTotal },
-  ].filter((x): x is { label: string; value: number } => x.value !== null && x.value !== undefined);
+    { label: 'Saw an ad', value: s.adReach, of: '' },
+    { label: 'Visited the pages', value: s.profileVisits || null, of: 'of the people who saw an ad' },
+    { label: 'Followed PMT', value: s.newFollows || null, of: 'of the visitors' },
+    { label: 'Asked about a class', value: leadsTotal, of: 'of the new followers' },
+  ].filter((x): x is { label: string; value: number; of: string } => x.value !== null && x.value !== undefined);
   if (steps.length < 3) return null;
+  const oneIn = (a: number, b: number) => Math.max(1, Math.round(b / a));
+  const [visit, follow] = [steps.find((x) => x.label === 'Visited the pages'), steps.find((x) => x.label === 'Followed PMT')];
   return (
     <Card className="mt-4">
       <p className="text-sm font-semibold text-ink2">From an ad to a future student</p>
-      <ol className="mt-3 grid grid-cols-2 gap-3 sm:flex sm:items-stretch sm:gap-0">
-        {steps.map((st, i) => (
-          <li key={st.label} className="flex items-center sm:flex-1">
-            {i > 0 && (
-              <span className="hidden flex-col items-center px-2 text-[11px] text-muted sm:flex" aria-hidden>
-                <Icon name="chevron" className="h-4 w-4 -rotate-90" />
-                {pct(st.value / steps[i - 1].value, 1)}
-              </span>
-            )}
-            <div className="w-full rounded-lg bg-surface2 px-3 py-3">
+      {/* Boxes and arrows alternate in one grid, so every box is the same width. */}
+      <ol
+        className="mt-3 grid grid-cols-1 gap-2 sm:gap-0 sm:[grid-template-columns:var(--cols)]"
+        style={{ ['--cols' as string]: steps.map(() => 'minmax(0,1fr)').join(' 5.5rem ') }}
+      >
+        {steps.flatMap((st, i) => {
+          const prev = steps[i - 1];
+          return [
+            ...(prev
+              ? [
+                  <li
+                    key={`${st.label}-arrow`}
+                    aria-hidden
+                    className="flex items-center gap-2 px-3 py-1 text-xs text-ink2 sm:flex-col sm:justify-center sm:gap-0.5 sm:px-1 sm:text-center"
+                  >
+                    <Icon name="chevron" className="h-4 w-4 shrink-0 text-muted sm:-rotate-90" />
+                    <span>
+                      <strong className="font-semibold text-ink">{pct(st.value / prev.value, 1)}</strong>
+                      <span className="block text-[11px] text-muted">about 1 in {oneIn(st.value, prev.value)}</span>
+                    </span>
+                  </li>,
+                ]
+              : []),
+            <li key={st.label} className="rounded-lg bg-surface2 px-3 py-3">
               <p className="text-2xl font-semibold leading-none">{compact(st.value)}</p>
-              <p className="mt-1 text-xs text-ink2">{st.label}</p>
-              {i > 0 && <p className="mt-0.5 text-[11px] text-muted sm:hidden">{pct(st.value / steps[i - 1].value, 1)} of the step before</p>}
-            </div>
-          </li>
-        ))}
+              <p className="mt-1 text-xs font-semibold text-ink2">{st.label}</p>
+              {prev && (
+                <p className="mt-0.5 text-[11px] text-muted">
+                  {pct(st.value / prev.value, 1)} {st.of}
+                </p>
+              )}
+              {i > 0 && s.spend > 0 && <p className="mt-0.5 text-[11px] text-muted">{money(s.spend / st.value)} each</p>}
+            </li>,
+          ];
+        })}
       </ol>
-      <p className="mt-3 text-xs text-muted">Each follower is now someone PMT can keep reaching, for free, until they're ready to book.</p>
+      {visit && follow && s.adReach && (
+        <p className="mt-3 text-sm text-ink2">
+          Out of every 100 people who saw an ad, about <strong className="text-ink">{Math.round((visit.value / s.adReach) * 100)}</strong> visited PMT's pages. Out of
+          every 100 visitors, about <strong className="text-ink">{Math.round((follow.value / visit.value) * 100)}</strong> followed. Each follower is someone PMT can now
+          keep reaching, for free, until they're ready to book.
+        </p>
+      )}
+    </Card>
+  );
+}
+
+/** November next to the stretches before it: follows a day, spend and cost per new follower. */
+function ThenAndNow({ f, s, colors }: { f: FollowerCampaign; s: Summary; colors: Colors }) {
+  const pace = f.pace ?? [];
+  if (pace.length < 2) return null;
+  const now = pace[pace.length - 1];
+  const before = pace[0];
+  const rows = pace.map((p, i) => {
+    const last = i === pace.length - 1;
+    const prev = s.previous && p.label === s.previous.label ? s.previous : null;
+    return {
+      label: last ? `${p.label} (${fmtRange({ start: f.start, end: f.asOf }, false)})` : p.label,
+      perDay: p.perDay,
+      spend: last ? s.spend : prev ? prev.spend : i === 0 ? 0 : null,
+      follows: last ? s.newFollows : prev ? prev.follows : null,
+      cost: last ? s.costPerFollower : prev ? prev.costPerFollower : null,
+      last,
+    };
+  });
+  return (
+    <Card className="mt-4">
+      <p className="text-sm font-semibold text-ink2">{wholeMonth(f) ?? 'Now'} compared with before</p>
+      <p className="mt-0.5 text-xs text-muted">New followers a day, Instagram and Facebook together</p>
+      <div className="mt-3">
+        <RankBars
+          label="New followers a day"
+          color={colors.accent}
+          quiet={colors.mutedMark}
+          rows={pace.map((p, i) => ({ label: p.label, value: p.perDay, shown: p.perDay.toFixed(1), strong: i === pace.length - 1 }))}
+        />
+      </div>
+      {before.perDay > 0 && (
+        <p className="mt-3 text-sm text-ink2">
+          About <strong className="text-ink">{Math.round(now.perDay / before.perDay)} times</strong> as many new followers a day as before any ads.
+        </p>
+      )}
+      {rows.some((r) => r.cost !== null && !r.last) && (
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs text-muted">
+                <th className="py-1.5 pr-3 font-semibold">When</th>
+                <th className="py-1.5 pr-3 text-right font-semibold">Spent</th>
+                <th className="py-1.5 pr-3 text-right font-semibold">New followers</th>
+                <th className="py-1.5 text-right font-semibold">Cost per new follower</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((r) => (
+                <tr key={r.label} className={cx(r.last && 'font-semibold')}>
+                  <td className="py-2 pr-3">{r.label}</td>
+                  <td className="tabular py-2 pr-3 text-right">{r.spend === 0 ? 'No ads' : money(r.spend, 0)}</td>
+                  <td className="tabular py-2 pr-3 text-right">{r.follows !== null ? int(r.follows) : `${r.perDay.toFixed(1)} a day`}</td>
+                  <td className="tabular py-2 text-right">{r.cost !== null ? money(r.cost) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </Card>
   );
 }
@@ -180,7 +295,7 @@ function AllNumbers({ s }: { s: Summary }) {
   return (
     <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
       <Card>
-        <p className="text-sm font-semibold">Reach</p>
+        <p className="text-sm font-semibold">Who saw the ads</p>
         <dl className="mt-1">
           <Fact label="Spent" term="spend" value={money(s.spend)} />
           <Fact label="People reached" term="reach" value={n(s.adReach, int)} />
@@ -193,6 +308,8 @@ function AllNumbers({ s }: { s: Summary }) {
         <p className="text-sm font-semibold">Clicks and visits</p>
         <dl className="mt-1">
           <Fact label="Visits to the pages" term="adVisits" value={int(s.profileVisits)} />
+          {s.igProfileVisits !== null && <Fact label="Instagram profile visits" value={int(s.igProfileVisits)} />}
+          {s.fbPageVisits !== null && <Fact label="Facebook Page visits" value={int(s.fbPageVisits)} />}
           <Fact label="Cost per visit" term="costPerVisit" value={n(s.costPerVisit, (x) => money(x))} />
           <Fact label="Link clicks" term="linkClicks" value={n(s.linkClicks, int)} />
           <Fact label="Link click-through rate" term="linkCtr" value={n(s.linkCtr, (x) => pct(x, 2))} />
@@ -202,21 +319,21 @@ function AllNumbers({ s }: { s: Summary }) {
         </dl>
       </Card>
       <Card>
-        <p className="text-sm font-semibold">Engagement and follows</p>
+        <p className="text-sm font-semibold">Engagement and followers</p>
         <dl className="mt-1">
           <Fact label="Likes, comments, shares and clicks on the ads" term="postEngagements" value={n(s.engagements, int)} />
-          <Fact label="Follows credited to the ads" term="adFollows" value={int(s.adFollows)} />
-          <Fact label="Cost per credited follow" value={n(s.costPerAdFollower, (x) => money(x))} />
-          {(s.igFollows !== null || s.fbLikes !== null) && (
+          <Fact label="New followers" term="newFollowers" value={int(s.newFollows)} />
+          <Fact label="Cost per new follower" term="costPerFollower" value={n(s.costPerFollower, (x) => money(x))} />
+          {s.adFollows > 0 && (
             <Fact
-              label="Ads Manager's stricter count"
-              value={int((s.igFollows ?? 0) + (s.fbLikes ?? 0))}
-              note={`${int(s.igFollows)} Instagram follows · ${int(s.fbLikes)} Facebook likes`}
+              label="Followed straight from a tap on an ad"
+              term="adFollows"
+              value={int(s.adFollows)}
+              note={s.igFollows !== null && s.fbFollows !== null ? `Instagram ${int(s.igFollows)} · Facebook ${int(s.fbFollows)}` : undefined}
             />
           )}
-          <Fact label="All new follows (any source)" term="newFollowers" value={int(s.newFollows)} />
-          <Fact label="Cost per new follower" term="costPerFollower" value={n(s.costPerFollower, (x) => money(x))} />
         </dl>
+        <p className="mt-2 text-xs text-muted">The rest of the new followers found PMT's pages and posts some other way while the ads were running.</p>
       </Card>
     </div>
   );
@@ -240,10 +357,10 @@ export function AdsSection({ f, colors, access }: { f: FollowerCampaign; colors:
   return (
     <Section id="f-ads" title="The ads" subtitle={`${ads.length} ads ran. Meta moves the budget toward the ads that work, and the ones that didn't were paused.`}>
       <Card>
-        <p className="text-sm font-semibold text-ink2">Follows credited to each ad</p>
+        <p className="text-sm font-semibold text-ink2">Followers straight from each ad</p>
         <div className="mt-3">
           <RankBars
-            label="Follows credited to each ad"
+            label="Followers straight from each ad"
             color={colors.accent}
             rows={byFollows.map((a) => ({
               label: a.name,
@@ -271,10 +388,15 @@ export function AdsSection({ f, colors, access }: { f: FollowerCampaign; colors:
                 <button
                   type="button"
                   onClick={() => setOpen(a)}
-                  className="focus-ring relative aspect-square w-full shrink-0 overflow-hidden rounded-lg bg-surface2 sm:h-32 sm:w-32"
+                  className="focus-ring group relative aspect-square w-full shrink-0 overflow-hidden rounded-lg bg-surface2 transition-transform duration-150 ease-out active:scale-[0.98] motion-reduce:transition-none sm:h-32 sm:w-32"
                   aria-label={`See the ${a.name} ad`}
                 >
-                  <img src={pics[0].src} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  <img
+                    src={pics[0].src}
+                    alt=""
+                    className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
+                    loading="lazy"
+                  />
                   {pics.length > 1 && <span className="absolute bottom-1 right-1 rounded bg-black/60 px-1 text-[10px] font-semibold text-white">{pics.length}</span>}
                 </button>
               )}

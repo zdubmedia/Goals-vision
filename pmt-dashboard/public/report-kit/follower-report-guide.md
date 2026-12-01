@@ -58,6 +58,12 @@ Export from Ads Manager with a **Breakdown** column. Every file needs the column
 
 The `_ALL_METRICS_long.csv`, region, hour-of-day and weekday files can come along in the zip; they're skipped.
 
+### The quickest Ads Manager pull: one report by ad, age and gender
+
+In Ads Manager, open the follower campaign, pick the month, choose **Breakdown → Age and Gender**, and export (**Reports → Export table data → .xlsx**). Keep these columns: `Ad name`, `Ad set name`, `Delivery status`, `Result type`, `Results`, `Reach`, `Impressions`, `Amount spent (USD)`, `Link clicks`, `Clicks (all)`, `Post engagements`, `Instagram profile visits`, `Instagram follows`, `Facebook likes`, `Reporting starts`, `Reporting ends`.
+
+Drop that .xlsx in on its own or with the rest. It fills every ad's spend, visits, link clicks and Instagram follows, the totals (Instagram profile visits + Facebook Page visits = all visits), ages and men/women. When it comes with the other files, its numbers win, because it's usually the latest pull. Another ad set in the same file (a website-traffic test, for example) is listed as "not counted here".
+
 ---
 
 ## Quick checks before uploading

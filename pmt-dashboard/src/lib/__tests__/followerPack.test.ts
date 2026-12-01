@@ -130,7 +130,8 @@ describe('reading the November final pack (social report JSON + Ads Manager CSVs
     expect(r.warnings).toEqual([]);
     const rep = r.report!;
     expect(rep).toMatchObject({ periodStart: '2026-11-01', periodEnd: '2026-11-30' });
-    expect(rep.totals).toMatchObject({ spend: 525.45, reach: 43473, impressions: 88610, igFollows: 190, results: 3111 });
+    // The per-ad Ads Manager report is the freshest pull, so its spend and views win.
+    expect(rep.totals).toMatchObject({ spend: 525.52, reach: 43473, impressions: 88619, igFollows: 190, results: 3111 });
     expect(rep.ads.map((a) => [a.metaName, a.followsCredited, a.status])).toEqual([
       ['ad3 - Learn2Ride the right way', 242, 'Active'],
       ['Learn right way V2 staging hi', 111, 'Active'],
@@ -143,7 +144,26 @@ describe('reading the November final pack (social report JSON + Ads Manager CSVs
     expect(rep.pages.instagram).toMatchObject({ newFollows: 255, unfollows: 15, visits: 1141, linkClicks: 878 });
     expect(rep.followers).toEqual({ facebook: { total: 850, date: '2026-11-30' }, instagram: { total: 706, date: '2026-11-30' } });
     const x = rep.extra!;
-    expect(x.adStats).toMatchObject({ followsCredited: 419, fbLikes: 154, linkClicks: 2152, dailyBudget: 21 });
+    expect(x.adStats).toMatchObject({
+      followsCredited: 419,
+      igFollows: 190,
+      fbLikes: 154,
+      visits: 3111,
+      igProfileVisits: 972,
+      fbPageVisits: 2139,
+      linkClicks: 2152,
+      clicksAll: 3843,
+      engagements: 2699,
+      dailyBudget: 21,
+    });
+    expect(rep.ads.map((a) => [a.spend, a.results, a.linkClicks, a.igFollows])).toEqual([
+      [306.35, 1968, 1320, 99],
+      [120.56, 635, 443, 49],
+      [51.33, 249, 199, 26],
+      [21.75, 146, 109, 13],
+      [18.77, 79, 57, 2],
+      [6.76, 34, 24, 1],
+    ]);
     expect(x.placements?.map((p) => p.label)).toEqual([
       'Facebook Feed',
       'Facebook Reels',
@@ -164,12 +184,48 @@ describe('reading the November final pack (social report JSON + Ads Manager CSVs
     expect(x.content).toMatchObject({ feedPosts: 52, reels: 36, stories: 111 });
     expect(x.leads).toMatchObject({ total: 18, byTemperature: { Hot: 4, Warm: 11, Early: 3 } });
     expect(x.inbox?.platforms).toHaveLength(2);
+    // Everyone who reached out, sorted by why. PMT's own team isn't counted.
+    expect(x.leads?.kinds).toEqual([
+      { label: 'Asked about a class', messages: 9, comments: 13 },
+      { label: 'Just said hi', messages: 2, comments: 0 },
+      { label: 'Past students and other riders', messages: 9, comments: 0 },
+      { label: 'Help with a giveaway or order', messages: 1, comments: 1 },
+      { label: 'Outside the area', messages: 0, comments: 1 },
+      { label: 'Feedback on a post', messages: 0, comments: 1 },
+      { label: 'Spam or unreadable', messages: 4, comments: 0 },
+    ]);
     // Instagram didn't report Nov 30, so the day is left out.
     expect(rep.daily[rep.daily.length - 1].date).toBe('2026-11-29');
   });
 
   it('gives the same numbers as the ones built into the dashboard', async () => {
-    const { NOV_30_REPORT } = await import('../seed/followerReportNov30');
-    expect((await readFollowerFiles(files30)).report).toEqual(NOV_30_REPORT);
+    const { NOV_30_FILES, NOV_30_REPORT } = await import('../seed/followerReportNov30');
+    expect((await readFollowerFiles(files30)).report).toEqual(NOV_30_FILES);
+    // The dashboard shows Ads Manager's own on-screen totals.
+    expect(NOV_30_REPORT.extra?.adStats).toMatchObject({ spend: 525.51, impressions: 88618 });
+  });
+
+  it('reads the per-ad Ads Manager report (by ad, age and gender) on its own', async () => {
+    const r = await readFollowerFiles(files30.filter((f) => f.name.startsWith('ads_manager_by_ad')));
+    expect(r.errors).toEqual([]);
+    const rep = r.report!;
+    expect(rep).toMatchObject({ periodStart: '2026-11-01', periodEnd: '2026-11-30', campaign: "Follower ADS PMT NOV'26" });
+    expect(rep.totals).toEqual({ spend: 525.52, reach: null, impressions: 88619, igFollows: 190, results: 3111 });
+    expect(rep.ads.map((a) => [a.metaName, a.status, a.results])).toEqual([
+      ['ad3 - Learn2Ride the right way', 'Active', 1968],
+      ['Learn right way V2 staging hi', 'Active', 635],
+      ['ad4 - parents under21', 'Active', 249],
+      ['ad 2 - dreading DMV test', 'Paused', 146],
+      ['ad1 - Been off the Bike 4 years?', 'Paused', 79],
+      ['Learn right way V3 white helmet', 'Paused', 34],
+    ]);
+    expect(rep.extra?.adStats).toMatchObject({ visits: 3111, igProfileVisits: 972, fbPageVisits: 2139, linkClicks: 2152, clicksAll: 3843, engagements: 2699 });
+    expect(rep.extra?.genders?.map((g) => [g.label, g.newFollowers])).toEqual([
+      ['Male', 258],
+      ['Female', 82],
+    ]);
+    expect(rep.extra?.ageBands?.map((a) => a.label)).toEqual(['18-24', '25-34', '35-44', '45-54', '55-64', '65+']);
+    // The website-traffic ad set in the same report isn't a follower ad.
+    expect(rep.otherCampaigns).toEqual([{ name: 'NOV21 wood IRC 1week ads', spend: 27.83, detail: '138 landing page views' }]);
   });
 });

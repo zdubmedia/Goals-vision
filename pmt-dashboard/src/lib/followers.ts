@@ -48,6 +48,11 @@ export interface FollowerSummary {
   engagements: number | null;
   igFollows: number | null;
   fbLikes: number | null;
+  /** Facebook follows Meta ties to the ads: all the follows it credits, less the Instagram ones. */
+  fbFollows: number | null;
+  /** Visits from the ads, by page. */
+  igProfileVisits: number | null;
+  fbPageVisits: number | null;
   /** Share of all new follows that Meta credits to the ads. */
   creditedShare: number | null;
   /** The ads before this campaign: cost per new follower, and how many times better this campaign is. */
@@ -116,6 +121,9 @@ export function summarizeFollowers(f: FollowerCampaign, settings: Settings): Fol
     engagements: st?.engagements ?? null,
     igFollows: st?.igFollows ?? null,
     fbLikes: st?.fbLikes ?? null,
+    fbFollows: st?.followsCredited != null && st.igFollows != null ? st.followsCredited - st.igFollows : null,
+    igProfileVisits: st?.igProfileVisits ?? null,
+    fbPageVisits: st?.fbPageVisits ?? (st?.visits != null && st.igProfileVisits != null ? st.visits - st.igProfileVisits : null),
     creditedShare: st?.followsCredited != null && newFollows ? st.followsCredited / newFollows : null,
     previous: prev ? { ...prev, timesBetter: costPerFollower ? prev.costPerFollower / costPerFollower : null } : null,
     sinceBeforeAds: beforeTotal ? { total: beforeTotal, growth: nowTotal / beforeTotal - 1 } : null,
@@ -187,16 +195,22 @@ export function upgradeFollowers(f: FollowerCampaign): FollowerCampaign {
   const newId = () => `fad-new-${++n}`;
   if (next.updatedAt === FIRST_SEED_TIME) next = { ...applyFollowerReport(next, NOV_11_REPORT, newId), updatedAt: NOV_11_TIME };
   if (next.updatedAt === NOV_11_TIME) next = { ...applyFollowerReport(next, NOV_18_REPORT, newId), updatedAt: NOV_18_TIME };
-  if (next.updatedAt === NOV_18_TIME) {
-    next = { ...applyFollowerReport(next, NOV_30_REPORT, newId), updatedAt: NOV_30_TIME };
-    next.ads = next.ads.map((a) => (a.metaName && FRIENDLY[a.metaName] && a.name === friendlyAdName(a.metaName) ? { ...a, name: FRIENDLY[a.metaName] } : a));
-  }
+  if (next.updatedAt === NOV_18_TIME) next = { ...applyFollowerReport(next, NOV_30_REPORT, newId), updatedAt: NOV_30_TIME };
+  // November saved before the dashboard could read the final files (every ad at 0 visits, no Ads Manager totals),
+  // or with the first reading of them: the final numbers fill in. Text, pictures and the show/hide switch stay.
+  if (missesNovemberFinal(next)) next = applyFollowerReport(next, NOV_30_REPORT, newId);
+  next = { ...next, ads: next.ads.map((a) => (a.metaName && FRIENDLY[a.metaName] && a.name === friendlyAdName(a.metaName) ? { ...a, name: FRIENDLY[a.metaName] } : a)) };
   // Newer wording replaces the first text, unless it was already edited.
   if (next.whyHtml === SEED_WHY) next = { ...next, whyHtml: WHY };
   if (next.nextHtml === SEED_NEXT) next = { ...next, nextHtml: NEXT };
   // The real questions replace the first placeholders, unless those were already edited.
   if (JSON.stringify(next.questions) === JSON.stringify(FIRST_SEED_QUESTIONS)) next = { ...next, questions: SEED_QUESTIONS };
   return next;
+}
+
+function missesNovemberFinal(f: FollowerCampaign): boolean {
+  if (f.start !== NOV_30_REPORT.periodStart || f.asOf > NOV_30_REPORT.periodEnd) return false;
+  return !f.adStats || f.adStats.spend === 525.45 || f.ads.every((a) => !a.profileVisits);
 }
 
 /** Nov 1–10 numbers from Meta Business Suite (ads and Insights), plus the week 1 report's value points. */

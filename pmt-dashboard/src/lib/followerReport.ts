@@ -3,7 +3,7 @@
 
 import { isISODate, type ISODate } from './dates';
 import { parseNumber, type Table } from './tabular';
-import type { FollowerAd, FollowerCampaign, FollowerDay, PageMetric, Platform } from './types';
+import type { AdStats, FollowerAd, FollowerCampaign, FollowerDay, PageMetric, Platform } from './types';
 
 export const REQUIRED_COLUMNS = ['period_start', 'period_end', 'source', 'platform', 'level', 'ad', 'date', 'breakdown_type', 'breakdown_value', 'metric', 'value'];
 
@@ -32,7 +32,20 @@ export interface PageTotals {
 export type ReportExtras = Partial<
   Pick<
     FollowerCampaign,
-    'adStats' | 'placements' | 'platformSplit' | 'ageBands' | 'genders' | 'dailyVisits' | 'phases' | 'pace' | 'previous' | 'beforeAds' | 'content' | 'leads' | 'inbox' | 'followerMix'
+    | 'adStats'
+    | 'placements'
+    | 'platformSplit'
+    | 'ageBands'
+    | 'genders'
+    | 'dailyVisits'
+    | 'phases'
+    | 'pace'
+    | 'previous'
+    | 'beforeAds'
+    | 'content'
+    | 'leads'
+    | 'inbox'
+    | 'followerMix'
   >
 >;
 
@@ -257,7 +270,15 @@ export function applyFollowerReport(f: FollowerCampaign, rep: FollowerReport, ne
     ...(rep.adPeriods ? { adPeriods: rep.adPeriods } : {}),
     ...(rep.otherCampaigns ? { otherCampaigns: rep.otherCampaigns } : {}),
     ...Object.fromEntries(Object.entries(rep.extra ?? {}).filter(([, v]) => v !== undefined)),
+    // Ads Manager numbers a file doesn't have keep their old values.
+    ...(rep.extra?.adStats && f.adStats ? { adStats: mergeStats(f.adStats, rep.extra.adStats) } : {}),
   };
+}
+
+function mergeStats(old: AdStats, fresh: AdStats): AdStats {
+  const out = { ...old };
+  for (const [k, v] of Object.entries(fresh) as [keyof AdStats, number | null | undefined][]) if (v !== null && v !== undefined) out[k] = v;
+  return out;
 }
 
 function mergeDays(old: FollowerDay[], fresh: FollowerDay[]): FollowerDay[] {

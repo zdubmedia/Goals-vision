@@ -50,17 +50,20 @@ export const GLOSSARY = {
   bookings: {
     label: 'Estimated bookings',
     technical: 'Seats sold, from registration-page screenshots',
-    plain: 'Seats that sold during this period, worked out from the "seats left" on the registration pages. This counts every booking, not only people who came from the ads.',
+    plain:
+      'Seats that sold during this period, worked out from the "seats left" on the registration pages. This counts every booking, not only people who came from the ads.',
   },
   revenue: { label: 'Class fees', technical: 'Seats sold × class price', plain: 'Seats sold multiplied by the class price. This is money taken in, before PMT’s costs.' },
   profit: {
     label: 'PMT profit',
     technical: 'Class fees × profit margin',
-    plain: 'What PMT keeps from class fees after its own costs (instructors, range, bikes and so on). PMT’s margin is about 14%, so a $425 class leaves about $59.50 of profit.',
+    plain:
+      'What PMT keeps from class fees after its own costs (instructors, range, bikes and so on). PMT’s margin is about 14%, so a $425 class leaves about $59.50 of profit.',
   },
   adShare: {
     label: 'Sign-ups from the ads',
-    plain: 'How many of the sign-ups we credit to the ads. Until the Meta Pixel tracks sign-ups, nobody can see which students came from an ad, so this is a careful guess you can change with the slider.',
+    plain:
+      'How many of the sign-ups we credit to the ads. Until the Meta Pixel tracks sign-ups, nobody can see which students came from an ad, so this is a careful guess you can change with the slider.',
   },
   breakEven: {
     label: 'Break-even',
@@ -72,9 +75,10 @@ export const GLOSSARY = {
     plain: 'Everyone who started following PMT on Instagram or Facebook in these dates, from the ads or on their own.',
   },
   adFollows: {
-    label: 'Follows credited to the ads',
-    technical: 'Follows or likes (per ad, Facebook + Instagram)',
-    plain: 'Follows Meta ties straight to someone seeing an ad. People who see an ad and follow later aren’t counted here, so the ads’ real effect is bigger. Ads Manager’s stricter count (Instagram follows + Facebook likes) is a little lower.',
+    label: 'Followed straight from an ad',
+    technical: 'Instagram follows + Facebook follows (Ads Manager conversions)',
+    plain:
+      'Follows Meta ties straight to a tap on an ad. People who see an ad and follow later, after looking at the pages or posts, aren’t in this count, so the ads’ real effect is bigger.',
   },
   adVisits: {
     label: 'Visits to the pages',

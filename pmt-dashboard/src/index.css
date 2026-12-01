@@ -28,6 +28,14 @@
   --bad: 208 59 59;
   --bad-ink: 180 35 35;
 
+  /* Background bands for the parts of the follower dashboard, and the ink that reads on each. */
+  --band-ads: 255 241 234;
+  --band-ads-ink: 196 62 22;
+  --band-impact: 233 242 252;
+  --band-impact-ink: 31 92 168;
+  --band-next: 252 245 224;
+  --band-next-ink: 130 92 0;
+
   /* Chart tokens (validated: dataviz palette, colorblind-safe for the 3 locations) */
   --c-loc-1: #2a78d6;
   --c-loc-2: #1baf7a;
@@ -60,6 +68,13 @@
   --warn: 250 178 25;
   --bad: 230 103 103;
   --bad-ink: 240 128 128;
+
+  --band-ads: 38 25 21;
+  --band-ads-ink: 255 138 101;
+  --band-impact: 16 30 47;
+  --band-impact-ink: 125 176 240;
+  --band-next: 33 30 17;
+  --band-next-ink: 247 196 70;
 
   --c-loc-1: #3987e5;
   --c-loc-2: #199e70;

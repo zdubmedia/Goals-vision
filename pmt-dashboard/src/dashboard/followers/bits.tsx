@@ -5,13 +5,60 @@ import type { ReactNode } from 'react';
 import type { TermKey } from '../../lib/glossary';
 import { Card, cx, InfoTip } from '../../ui/ui';
 
-/** The big divider between "Follower ads" and "Social media impact". */
-export function PartHeader({ n, title, children }: { n: number; title: string; children?: ReactNode }) {
+export type BandTone = 'ads' | 'impact' | 'next';
+
+const BAND: Record<BandTone, { bg: string; ink: string; dot: string }> = {
+  ads: { bg: 'bg-bandads', ink: 'text-bandadsink', dot: 'bg-accent text-white' },
+  impact: { bg: 'bg-bandimpact', ink: 'text-bandimpactink', dot: 'bg-bandimpactink text-white dark:text-navydeep' },
+  next: { bg: 'bg-bandnext', ink: 'text-bandnextink', dot: 'bg-gold text-navydeep' },
+};
+
+/**
+ * One part of the story on its own background color, so it's clear where one part ends and the next begins.
+ * Full width on phones, a rounded panel on bigger screens. Sections inside are split by a hairline.
+ */
+export function Band({
+  tone,
+  n,
+  title,
+  intro,
+  links,
+  children,
+}: {
+  tone: BandTone;
+  n: number;
+  title: string;
+  intro: ReactNode;
+  links?: { id: string; label: string }[];
+  children: ReactNode;
+}) {
+  const b = BAND[tone];
   return (
-    <div className="border-t-4 border-accent pt-5">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accentink">Part {n}</p>
-      <h2 className="mt-1 font-display text-[40px] leading-none tracking-wide text-ink sm:text-5xl">{title}</h2>
-      {children && <p className="mt-2 max-w-3xl text-[15px] text-ink2">{children}</p>}
+    <div className={cx('-mx-4 px-4 py-8 sm:mx-0 sm:rounded-[28px] sm:px-8 sm:py-10', b.bg)}>
+      <header>
+        <div className="flex items-center gap-3">
+          <span aria-hidden className={cx('grid h-9 w-9 place-items-center rounded-full text-base font-bold', b.dot)}>
+            {n}
+          </span>
+          <p className={cx('text-xs font-semibold uppercase tracking-[0.2em]', b.ink)}>Part {n}</p>
+        </div>
+        <h2 className="mt-3 font-display text-[44px] leading-none tracking-wide text-ink sm:text-6xl">{title}</h2>
+        <p className="mt-2 max-w-3xl text-[15px] text-ink2">{intro}</p>
+        {links && links.length > 0 && (
+          <nav aria-label={`In ${title}`} className="no-print mt-4 flex flex-wrap gap-2">
+            {links.map((l) => (
+              <a
+                key={l.id}
+                href={`#${l.id}`}
+                className="focus-ring rounded-full bg-surface/70 px-3 py-1 text-xs font-semibold text-ink2 ring-1 ring-inset ring-line transition duration-150 ease-out hover:bg-surface hover:text-ink active:scale-[0.97] motion-reduce:transition-none"
+              >
+                {l.label}
+              </a>
+            ))}
+          </nav>
+        )}
+      </header>
+      <div className="mt-10 space-y-10 [&>section+section]:border-t [&>section+section]:border-line [&>section+section]:pt-10">{children}</div>
     </div>
   );
 }

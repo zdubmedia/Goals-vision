@@ -23,6 +23,12 @@ export default {
         warn: v('warn'),
         bad: v('bad'),
         badink: v('bad-ink'),
+        bandads: v('band-ads'),
+        bandadsink: v('band-ads-ink'),
+        bandimpact: v('band-impact'),
+        bandimpactink: v('band-impact-ink'),
+        bandnext: v('band-next'),
+        bandnextink: v('band-next-ink'),
       },
       fontFamily: {
         sans: ['"Open Sans"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
