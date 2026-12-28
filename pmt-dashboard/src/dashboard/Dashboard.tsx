@@ -71,6 +71,35 @@ export function Dashboard({
   const showFollowers = view === 'followers' && !!followers;
   // The admin's private tab: never shown on PMT's link.
   const showPlatforms = view === 'platforms' && !!followers && mode === 'admin';
+  // Earlier months stay viewable; -1 is the month on screen now.
+  const [monthIdx, setMonthIdx] = useState(-1);
+  const pastMonths = followers?.pastMonths ?? [];
+  const shown = followers && monthIdx >= 0 && pastMonths[monthIdx] ? { ...pastMonths[monthIdx], enabled: followers.enabled } : followers;
+  const monthMenu =
+    followers && pastMonths.length > 0 ? (
+      <label className="no-print mt-4 inline-flex items-center gap-2 text-sm text-white/85">
+        Month
+        <select
+          value={monthIdx}
+          onChange={(e) => {
+            setMonthIdx(Number(e.target.value));
+            window.scrollTo({ top: 0 });
+          }}
+          className="focus-ring rounded-md border border-white/25 bg-white/10 px-2.5 py-1.5 font-semibold text-white"
+        >
+          <option value={-1} className="text-ink">
+            {fmtRange({ start: followers.start, end: followers.asOf })} (latest)
+          </option>
+          {pastMonths
+            .map((m, i) => (
+              <option key={m.start} value={i} className="text-ink">
+                {fmtRange({ start: m.start, end: m.asOf })}
+              </option>
+            ))
+            .reverse()}
+        </select>
+      </label>
+    ) : null;
   const [glossary, setGlossary] = useState(false);
   const [pref, setPref] = useThemePref();
   const colors = useChartColors();
@@ -165,16 +194,18 @@ export function Dashboard({
               <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-gold">Only you see this</p>
               <h1 className="mt-1 font-display text-4xl leading-none tracking-wide sm:text-5xl">Platform breakdown</h1>
               <p className="mt-2 text-sm text-white/80">
-                {followers.name} · {fmtRange({ start: followers.start, end: followers.asOf })}
+                {followers.name} · {fmtRange({ start: shown!.start, end: shown!.asOf })}
               </p>
+              {monthMenu}
             </>
           ) : showFollowers ? (
             <>
               <p className="mt-6 text-xs font-semibold uppercase tracking-[0.2em] text-gold">Instagram &amp; Facebook follower growth</p>
               <h1 className="mt-1 font-display text-4xl leading-none tracking-wide sm:text-5xl">{followers.name}</h1>
               <p className="mt-2 text-sm text-white/80">
-                {fmtRange({ start: followers.start, end: followers.asOf })} · Data last updated {fmtDate(followers.updatedAt.slice(0, 10), true)}
+                {fmtRange({ start: shown!.start, end: shown!.asOf })} · Data last updated {fmtDate(shown!.updatedAt.slice(0, 10), true)}
               </p>
+              {monthMenu}
             </>
           ) : (
             <>
@@ -234,9 +265,9 @@ export function Dashboard({
       <main className="mx-auto max-w-6xl space-y-12 px-4 py-8 sm:px-6 sm:py-10">
         {adminBar}
         {showPlatforms ? (
-          <PlatformView {...props} f={followers} />
+          <PlatformView {...props} f={shown!} />
         ) : showFollowers ? (
-          <FollowerView {...props} f={followers} />
+          <FollowerView {...props} f={shown!} key={shown!.start} />
         ) : (
           <>
             {mode === 'admin' && alerts.length > 0 && (

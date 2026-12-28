@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Toolt
 import { fileUrl } from '../../api';
 import { fmtDate, fmtRange, type ISODate } from '../../lib/dates';
 import type { summarizeFollowers } from '../../lib/followers';
+import { monthLabel } from '../../lib/followerReport';
 import { compact, int, money, pct } from '../../lib/format';
 import type { AdBreakdownRow, AdPhase, FollowerAd, FollowerCampaign } from '../../lib/types';
 import { Carousel } from '../../ui/Carousel';
@@ -24,6 +25,14 @@ export function wholeMonth(f: FollowerCampaign): string | null {
   const [y, m] = [Number(f.start.slice(0, 4)), Number(f.start.slice(5, 7))];
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return f.start.endsWith('-01') && f.asOf === `${f.start.slice(0, 8)}${String(last).padStart(2, '0')}` ? MONTHS[m - 1] : null;
+}
+
+/** "November" for a whole month, "December 1–27" for part of one, else null. */
+export function monthTitle(f: FollowerCampaign): string | null {
+  const whole = wholeMonth(f);
+  if (whole) return whole;
+  if (f.start.slice(0, 7) !== f.asOf.slice(0, 7)) return null;
+  return `${MONTHS[Number(f.start.slice(5, 7)) - 1]} ${Number(f.start.slice(8))}–${Number(f.asOf.slice(8))}`;
 }
 
 /** The day a phase starts, from its label ("Nov 18-30 (…)") and the campaign's month. */
@@ -54,7 +63,7 @@ export function Overview({
   leadsTotal: number | null;
   hot: number | null;
 }) {
-  const month = wholeMonth(f);
+  const month = monthTitle(f);
   const [all, setAll] = useState(false);
   const perDollar = s.costPerFollower ? 1 / s.costPerFollower : null;
   return (
@@ -85,7 +94,7 @@ export function Overview({
               </p>
             )}
             <p className="text-sm text-white/70">
-              Followers now: <strong className="text-white">{int(s.nowTotal)}</strong>, up from {int(s.startTotal)} on {fmtDate(f.start)}.
+              Followers on {fmtDate(f.countedOn ?? f.asOf)}: <strong className="text-white">{int(s.nowTotal)}</strong>, up from {int(s.startTotal)} on {fmtDate(f.start)}.
             </p>
           </div>
         </div>
@@ -276,32 +285,37 @@ function CompareCard({ s, short }: { s: Summary; short: string }) {
 
 /** November next to the stretches before it: follows a day, spend and cost per new follower. */
 function ThenAndNow({ f, s, colors }: { f: FollowerCampaign; s: Summary; colors: Colors }) {
-  const pace = f.pace ?? [];
+  // Earlier stretches (before any ads, earlier months), then this month, worked out now if the report didn't list it.
+  const current = monthLabel(f.start);
+  const base = f.pace ?? [];
+  const pace = base.some((p) => p.label === current) ? base : [...base, { label: current, perDay: Math.round((s.newFollows / s.days) * 10) / 10 }];
   if (pace.length < 2) return null;
-  const now = pace[pace.length - 1];
+  const now = pace.find((p) => p.label === current) ?? pace[pace.length - 1];
   const before = pace[0];
   const rows = pace.map((p, i) => {
-    const last = i === pace.length - 1;
+    const last = p.label === current;
     const prev = s.previous && p.label === s.previous.label ? s.previous : null;
+    const spend = last ? s.spend : (p.spend ?? prev?.spend ?? (i === 0 ? 0 : null));
+    const follows = last ? s.newFollows : (p.follows ?? prev?.follows ?? null);
     return {
       label: last ? `${p.label} (${fmtRange({ start: f.start, end: f.asOf }, false)})` : p.label,
       perDay: p.perDay,
-      spend: last ? s.spend : prev ? prev.spend : i === 0 ? 0 : null,
-      follows: last ? s.newFollows : prev ? prev.follows : null,
-      cost: last ? s.costPerFollower : prev ? prev.costPerFollower : null,
+      spend,
+      follows,
+      cost: last ? s.costPerFollower : spend && follows ? spend / follows : null,
       last,
     };
   });
   return (
     <Card className="mt-4">
-      <p className="text-sm font-semibold text-ink2">{wholeMonth(f) ?? 'Now'} compared with before</p>
+      <p className="text-sm font-semibold text-ink2">{monthTitle(f) ?? 'Now'} compared with before</p>
       <p className="mt-0.5 text-xs text-muted">New followers a day, Instagram and Facebook together</p>
       <div className="mt-3">
         <RankBars
           label="New followers a day"
           color={colors.accent}
           quiet={colors.mutedMark}
-          rows={pace.map((p, i) => ({ label: p.label, value: p.perDay, shown: p.perDay.toFixed(1), strong: i === pace.length - 1 }))}
+          rows={pace.map((p) => ({ label: p.label, value: p.perDay, shown: p.perDay.toFixed(1), strong: p === now }))}
         />
       </div>
       {before.perDay > 0 && (
@@ -376,7 +390,13 @@ function AllNumbers({ s }: { s: Summary }) {
               label="Followed straight from a tap on an ad"
               term="adFollows"
               value={int(s.adFollows)}
-              note={s.igFollows !== null && s.fbFollows !== null ? `Instagram ${int(s.igFollows)} · Facebook ${int(s.fbFollows)}` : undefined}
+              note={
+                s.igFollows !== null && s.fbFollows !== null
+                  ? `Instagram ${int(s.igFollows)} · Facebook ${int(s.fbFollows)}`
+                  : s.igFollows !== null && s.fbLikes !== null
+                    ? `Instagram follows ${int(s.igFollows)} · Facebook likes ${int(s.fbLikes)} (Ads Manager doesn't list Facebook follows)`
+                    : undefined
+              }
             />
           )}
         </dl>
@@ -390,7 +410,9 @@ function AllNumbers({ s }: { s: Summary }) {
 
 export function AdsSection({ f, colors, access }: { f: FollowerCampaign; colors: Colors; access: SectionProps['access'] }) {
   const [open, setOpen] = useState<FollowerAd | null>(null);
-  const ads = [...f.ads].sort((a, b) => b.spend - a.spend);
+  // Ads that were off all month (no spend) stay out of the way.
+  const ads = f.ads.filter((a) => a.spend > 0).sort((a, b) => b.spend - a.spend);
+  const off = f.ads.length - ads.length;
   if (!ads.length) return null;
   const totalSpend = ads.reduce((n, a) => n + a.spend, 0) || 1;
   const byFollows = [...ads].sort((a, b) => b.follows - a.follows);
@@ -402,7 +424,11 @@ export function AdsSection({ f, colors, access }: { f: FollowerCampaign; colors:
   const credited = ads.some((a) => a.igFollows != null && a.follows !== a.igFollows);
 
   return (
-    <Section id="f-ads" title="The ads" subtitle={`${ads.length} ads ran. Meta moves the budget toward the ads that work, and the ones that didn't were paused.`}>
+    <Section
+      id="f-ads"
+      title="The ads"
+      subtitle={`${ads.length} ads ran${off ? ` (${off} older ${off === 1 ? 'ad was' : 'ads were'} off all month)` : ''}. Meta moves the budget toward the ads that work, and the ones that didn't were paused.`}
+    >
       <Card>
         <p className="text-sm font-semibold text-ink2">Followers straight from each ad</p>
         <div className="mt-3">
@@ -418,8 +444,12 @@ export function AdsSection({ f, colors, access }: { f: FollowerCampaign; colors:
           />
         </div>
         <p className="mt-3 text-xs text-muted">
-          {credited ? 'Facebook and Instagram follows Meta ties to each ad.' : 'Instagram follows Meta ties to each ad.'} People who follow later aren't counted, so each
-          ad's real effect is a bit bigger.
+          {!credited
+            ? 'Instagram follows Meta ties to each ad.'
+            : f.adStats?.fbFollows === null
+              ? 'Instagram follows and Facebook likes Meta ties to each ad (Ads Manager doesn’t list Facebook follows per ad).'
+              : 'Facebook and Instagram follows Meta ties to each ad.'}{' '}
+          People who follow later aren't counted, so each ad's real effect is a bit bigger.
         </p>
       </Card>
 
@@ -520,8 +550,12 @@ export function TestsSection({ f, colors }: { f: FollowerCampaign; colors: Color
   return (
     <Section
       id="f-tests"
-      title="What we tested"
-      subtitle="New images go up against the current winner. Meta shifts the budget to whatever turns visits into follows best."
+      title={phases.length ? 'What we tested' : 'Visits to the pages, day by day'}
+      subtitle={
+        phases.length
+          ? 'New images go up against the current winner. Meta shifts the budget to whatever turns visits into follows best.'
+          : 'Profile and Page visits from the ads each day.'
+      }
     >
       {phases.length > 0 && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

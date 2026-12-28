@@ -75,11 +75,17 @@ export function clientState(s: AppState): AppState {
  * The follower dashboard as the client sees it: no inbox check, no follow-up flags, no "no reply yet" notes,
  * and no Facebook vs Instagram spend split or placements (those are on the admin's private platform tab).
  */
+/** Notes about a lead still waiting, on either side: "No reply yet", "Never got a reply", "was never answered". */
+const UNANSWERED = /no reply|never (got a )?repl|never answered|not answered|unanswered/i;
+
 function clientFollowers(f: FollowerCampaign): FollowerCampaign {
-  const { inbox: _inbox, platformSplit: _split, placements: _placements, ...rest } = f;
-  if (!rest.leads) return rest;
-  const people = rest.leads.people.map(({ followUp: _f, ...p }) => (/no reply/i.test(p.outcome) ? { ...p, outcome: '' } : p));
-  return { ...rest, leads: { ...rest.leads, people } };
+  const { inbox: _inbox, platformSplit: _split, placements: _placements, notes: _notes, pastMonths, ...rest } = f;
+  const months = pastMonths?.length ? { pastMonths: pastMonths.map(clientFollowers) } : {};
+  if (!rest.leads) return { ...rest, ...months };
+  const people = rest.leads.people.map(({ followUp: _f, nextStep: _n, ...p }) => (UNANSWERED.test(p.outcome) ? { ...p, outcome: '' } : p));
+  // Where the leads came from, without what each ad cost.
+  const bySource = rest.leads.bySource?.map(({ spend: _s, ...b }) => ({ ...b, spend: null }));
+  return { ...rest, leads: { ...rest.leads, people, ...(bySource ? { bySource } : {}) }, ...months };
 }
 
 /** Admin view: the share token is visible; the password hash is not. */

@@ -1,10 +1,11 @@
 // The follower campaign: its starting numbers and the totals the dashboard shows.
 
 import { daysBetween, type ISODate } from './dates';
-import { applyFollowerReport, friendlyAdName, type PageTotals } from './followerReport';
+import { applyFollowerReport, friendlyAdName, startNewMonth, type PageTotals } from './followerReport';
 import { NOV_11_REPORT } from './seed/followerReportNov11';
 import { NOV_18_REPORT } from './seed/followerReportNov18';
 import { NOV_30_REPORT } from './seed/followerReportNov30';
+import { DEC_27_REPORT } from './seed/followerReportDec27';
 import type { FollowerCampaign, FollowerPage, Platform, Settings } from './types';
 
 export const PLATFORM_LABEL: Record<Platform, string> = { instagram: 'Instagram', facebook: 'Facebook' };
@@ -121,7 +122,8 @@ export function summarizeFollowers(f: FollowerCampaign, settings: Settings): Fol
     engagements: st?.engagements ?? null,
     igFollows: st?.igFollows ?? null,
     fbLikes: st?.fbLikes ?? null,
-    fbFollows: st?.followsCredited != null && st.igFollows != null ? st.followsCredited - st.igFollows : null,
+    // A report that lists Facebook follows gives them; one that only has Facebook likes says null; older ones are worked out.
+    fbFollows: st?.fbFollows !== undefined ? st.fbFollows : st?.followsCredited != null && st.igFollows != null ? st.followsCredited - st.igFollows : null,
     igProfileVisits: st?.igProfileVisits ?? null,
     fbPageVisits: st?.fbPageVisits ?? (st?.visits != null && st.igProfileVisits != null ? st.visits - st.igProfileVisits : null),
     creditedShare: st?.followsCredited != null && newFollows ? st.followsCredited / newFollows : null,
@@ -167,6 +169,8 @@ export const NOV_11_TIME = '2026-11-12T20:00:00.000Z';
 export const NOV_18_TIME = '2026-11-18T21:15:00.000Z';
 /** When the November final report was pulled (about 1am Pacific, Dec 1). */
 export const NOV_30_TIME = '2026-12-01T09:00:00.000Z';
+/** When the December report (Dec 1–27) was pulled. */
+export const DEC_27_TIME = '2026-12-28T20:00:00.000Z';
 
 /** Short names PMT sees for ads that arrived in reports, by their Ads Manager name. */
 const FRIENDLY: Record<string, string> = {
@@ -182,13 +186,21 @@ const META_NAMES: Record<string, string> = {
   'fad-4': 'ad4 - parents under21',
 };
 
-/** The campaign as it starts out: the first numbers with each later report applied. */
+/** The campaign as it starts out: the first numbers with each later report applied (December, with November kept). */
 export function seedFollowers(): FollowerCampaign {
   return upgradeFollowers(firstSeedFollowers());
 }
 
-/** Fills in what older saved campaigns lack, and brings never-edited starting numbers up to the Nov 1–11 report. */
-export function upgradeFollowers(f: FollowerCampaign): FollowerCampaign {
+/** November as it stood before December's report came in. */
+export function seedNovember(): FollowerCampaign {
+  return upgradeFollowers(firstSeedFollowers(), { through: 'november' });
+}
+
+/**
+ * Fills in what older saved campaigns lack, and brings never-edited starting numbers up to the latest report that came
+ * with the dashboard. A saved November moves on to December, and November is kept under pastMonths.
+ */
+export function upgradeFollowers(f: FollowerCampaign, opts: { through?: 'november' } = {}): FollowerCampaign {
   let next: FollowerCampaign = { ...f, ads: f.ads.map((a) => (a.metaName || !META_NAMES[a.id] ? a : { ...a, metaName: META_NAMES[a.id] })) };
   // Reports that came in with an update of the dashboard itself, applied in order while nobody has saved over them.
   let n = 0;
@@ -207,12 +219,22 @@ export function upgradeFollowers(f: FollowerCampaign): FollowerCampaign {
   if (next.start === NOV_30_REPORT.periodStart && next.asOf === NOV_30_REPORT.periodEnd && split && (next.platformSplit ?? []).every((r) => r.reach == null))
     next = { ...next, platformSplit: split };
   next = { ...next, ads: next.ads.map((a) => (a.metaName && FRIENDLY[a.metaName] && a.name === friendlyAdName(a.metaName) ? { ...a, name: FRIENDLY[a.metaName] } : a)) };
+  // November's Facebook follows (229) came from the Ads Manager screen; later months only have Facebook likes.
+  if (next.start === NOV_30_REPORT.periodStart && next.adStats && next.adStats.fbFollows === undefined && next.adStats.followsCredited === 419)
+    next = { ...next, adStats: { ...next.adStats, fbFollows: 229 } };
+  // December's report came with the dashboard: a November still on screen moves on to it.
+  if (opts.through !== 'november' && next.start === NOV_30_REPORT.periodStart)
+    next = { ...startNewMonth({ ...next, ...textUpdates(next) }, DEC_27_REPORT, newId), updatedAt: DEC_27_TIME };
+  if (next.start === DEC_27_REPORT.periodStart && next.nextHtml === NEXT) next = { ...next, nextHtml: DEC_NEXT };
   // Newer wording replaces the first text, unless it was already edited.
-  if (next.whyHtml === SEED_WHY) next = { ...next, whyHtml: WHY };
-  if (next.nextHtml === SEED_NEXT) next = { ...next, nextHtml: NEXT };
+  next = { ...next, ...textUpdates(next) };
   // The real questions replace the first placeholders, unless those were already edited.
   if (JSON.stringify(next.questions) === JSON.stringify(FIRST_SEED_QUESTIONS)) next = { ...next, questions: SEED_QUESTIONS };
   return next;
+}
+
+function textUpdates(f: FollowerCampaign): Partial<FollowerCampaign> {
+  return { ...(f.whyHtml === SEED_WHY ? { whyHtml: WHY } : {}), ...(f.nextHtml === SEED_NEXT ? { nextHtml: NEXT } : {}) };
 }
 
 function withScreens(p: FollowerPage, s: PageTotals | undefined): FollowerPage {
@@ -347,6 +369,24 @@ const NEXT = `<h3>Our plan for December and January</h3>
 <li><strong>Give parents their own ad.</strong> The "Is your kid asking to ride?" ad had the best click-through rate. Its own ad set lets it get its own budget.</li>
 <li><strong>Answer every comment and message within a few hours</strong>, and follow up with everyone who asked about a class.</li>
 <li><strong>Nurture the followers</strong> with open seats by range, student wins, real coaches on camera and the "keep training" message, so followers turn into students.</li>
+</ol>
+<h3>Counting the followers who become students</h3>
+<ul>
+<li>Add "Instagram" and "Facebook" to the "How did you hear about us?" question when people book.</li>
+<li>Check the people who asked about a class against PMT's bookings.</li>
+<li>Finish the Meta Pixel sign-up tracking, so bookings can be traced back to the ads.</li>
+</ul>`;
+
+/** The plan after December's report. Replaces November's plan when that was never edited. */
+export const DEC_NEXT = `<h3>Our plan for January</h3>
+<ol>
+<li><strong>Fresh ads.</strong> The "Learn to ride the right way" photo (V2) is still the best for follows, but it got more expensive in the last week of December. A new version is built and ready to go.</li>
+<li><strong>Keep the "Learn2Ride the right way" ad on.</strong> It brought 11 of the 21 people who asked about a class, for about $11 each.</li>
+<li><strong>Keep Facebook in the mix.</strong> Instagram turns more visits into followers, but most of the people who asked about a class came through Facebook.</li>
+<li><strong>More posts like the Christmas one.</strong> "Ten California rides on one map" reached 14,061 people with no ad money. A local list, a strong opinion and a guide people comment to get.</li>
+<li><strong>Post ahead for busy weeks</strong>, so there's no quiet stretch like Dec 11–15.</li>
+<li><strong>Help in Spanish.</strong> 5 of the 21 people who asked wrote in Spanish. A Spanish reply ready to send, and one Spanish ad to test.</li>
+<li><strong>Answer every comment and message within a few hours</strong>, and follow up with everyone who asked about a class.</li>
 </ol>
 <h3>Counting the followers who become students</h3>
 <ul>

@@ -246,3 +246,96 @@ describe('reading the November final pack (social report JSON + Ads Manager CSVs
     expect(rep.otherCampaigns).toEqual([{ name: 'NOV21 wood IRC 1week ads', spend: 27.83, detail: '138 landing page views' }]);
   });
 });
+
+describe('reading the December month report (JSON, CSV zip, long CSVs)', () => {
+  const dir = new URL('./fixtures/pack-dec27/', import.meta.url);
+  const all = readdirSync(dir).map((name) => ({ name, bytes: new Uint8Array(readFileSync(new URL(name, dir))) }));
+  const pick = (re: RegExp) => all.filter((f) => re.test(f.name));
+  const core = (rep: Awaited<ReturnType<typeof readFollowerFiles>>['report']) => ({
+    period: [rep!.periodStart, rep!.periodEnd],
+    totals: rep!.totals,
+    pages: rep!.pages,
+    followers: rep!.followers,
+    start: rep!.startFollowers,
+    daily: rep!.daily,
+    ads: rep!.ads.map((a) => [a.metaName, a.spend, a.results, a.followsCredited, a.linkClicks]),
+    split: rep!.extra?.platformSplit,
+    placements: rep!.extra?.placements,
+    ages: rep!.extra?.ageBands,
+    genders: rep!.extra?.genders,
+    visits: rep!.extra?.dailyVisits,
+    stats: { ...rep!.extra?.adStats, dailyBudget: undefined },
+  });
+
+  it('reads the JSON on its own: ads, pages, posts, leads and the report notes', async () => {
+    const r = await readFollowerFiles(pick(/\.json$/));
+    expect(r.errors).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    const rep = r.report!;
+    expect(rep).toMatchObject({ periodStart: '2026-12-01', periodEnd: '2026-12-27', campaign: "NTC - PMT follower ads Nov'26" });
+    expect(rep.totals).toEqual({ spend: 498.53, reach: 49635, impressions: 94282, igFollows: 187, results: 2823 });
+    expect(rep.ads.map((a) => [a.metaName, a.spend, a.followsCredited, a.status])).toEqual([
+      ['Learn right way V2 staging hi', 370.04, 229, 'Active'],
+      ['ad3 - Learn2Ride the right way', 119.38, 54, 'Active'],
+      ['ad4 - parents under21', 9.11, 3, 'Off'],
+      ['ad1 - Been off the Bike 4 years?', 0, 0, 'Off'],
+      ['Learn right way V3 white helmet', 0, 0, 'Off'],
+      ['ad 2 - dreading DMV test', 0, 0, 'Off'],
+    ]);
+    // Meta's daily follows are before unfollows: 183 + 209 new, 378 net.
+    expect(rep.pages.facebook).toMatchObject({ newFollows: 183, unfollows: 4, visits: 3981, views: 95650, reach: 51151, viewsOrganic: 24783, conversations: 7 });
+    expect(rep.pages.instagram).toMatchObject({ newFollows: 209, unfollows: 10, visits: 1011, views: 35829, reach: 17600, viewsOrganic: 13516 });
+    expect(rep.followers).toEqual({ facebook: { total: 1034, date: '2026-12-27' }, instagram: { total: 906, date: '2026-12-27' } });
+    expect(rep.startFollowers).toEqual({ facebook: 855, instagram: 707 });
+    expect(rep.daily).toHaveLength(27);
+    const x = rep.extra!;
+    expect(x.adStats).toMatchObject({
+      followsCredited: 286,
+      igFollows: 187,
+      fbLikes: 99,
+      fbFollows: null,
+      visits: 2823,
+      linkClicks: 1982,
+      clicksAll: 3768,
+      conversations: 5,
+      dailyBudget: 18,
+    });
+    expect(x.platformSplit?.map((p) => [p.label, p.spend, p.reach, p.newFollowers])).toEqual([
+      ['Facebook', 291.74, 38542, 108],
+      ['Instagram', 206.79, 13892, 178],
+    ]);
+    expect(x.placements?.map((p) => p.label)).toEqual([
+      'Facebook Feed',
+      'Instagram Reels',
+      'Instagram Feed',
+      'Facebook Reels',
+      'Instagram Stories',
+      'Facebook Stories',
+      'Other',
+    ]);
+    expect(x.content).toMatchObject({ feedPosts: 53, reels: 28, carousels: 15, photos: 10, stories: 80, onFacebook: 26, onInstagram: 32, both: 5 });
+    expect(x.leads).toMatchObject({ total: 21, byTemperature: { Hot: 3, Warm: 10, Early: 8 }, viaDm: 16, viaComment: 5, late: 3 });
+    expect(x.leads?.rangeDemand[0]).toEqual({ range: 'Livermore', count: 8 });
+    expect(x.leads?.kinds?.find((k) => k.label === 'Ride and road talk')?.comments).toBe(37);
+    expect(x.leads?.bySource?.[0]).toEqual({ source: 'ad3 - Learn2Ride the right way', leads: 11, spend: 119.38 });
+    expect(x.leads?.people[0]).toMatchObject({ name: 'Passport P.', range: 'Livermore', nextStep: 'Confirm he booked Jan 16.' });
+    expect(x.notes).toHaveLength(12);
+    expect(x.inbox?.notes).toHaveLength(3);
+    expect(x.followerMix?.facebook).toMatchObject({ us: 0.952 });
+  });
+
+  it('gives the same numbers from the CSV zip, from the two long CSVs, and from all of them together', async () => {
+    const json = core((await readFollowerFiles(pick(/\.json$/))).report);
+    expect(core((await readFollowerFiles(pick(/\.zip$/))).report)).toEqual(json);
+    expect(core((await readFollowerFiles(pick(/ALL_METRICS_long\.csv$/))).report)).toEqual(json);
+    // The same rows come in three times here; each counts once.
+    const r = await readFollowerFiles(all);
+    expect(r.errors).toEqual([]);
+    expect(core(r.report)).toEqual(json);
+  });
+
+  it('gives the same numbers as the ones built into the dashboard', async () => {
+    const { DEC_27_REPORT } = await import('../seed/followerReportDec27');
+    expect((await readFollowerFiles(all)).report).toEqual(DEC_27_REPORT);
+  });
+});

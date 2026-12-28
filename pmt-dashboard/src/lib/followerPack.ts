@@ -51,6 +51,18 @@ interface Pieces {
   adsManager?: Row[];
   /** An Ads Manager report with a row per ad, age and gender ("Ad name", "Age", "Gender", "Amount spent (USD)", …). */
   creative?: Row[];
+  /** Dimension keys of the Ads Manager rows already taken, so the same row from the JSON, the CSVs and the long CSV counts once. */
+  amKeys?: Set<string>;
+  // The month report (Claude's Meta pull): report details, social totals and ads in long form, and its tables.
+  reportMeta?: Row;
+  socialLong?: Row[];
+  adsLong?: Row[];
+  socialDaily?: Row[];
+  monthPosts?: Row[];
+  comments?: Row[];
+  leadsBySource?: Row[];
+  lateLeads?: Row[];
+  insights?: Row[];
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -109,10 +121,25 @@ function classify(raw: Table, p: Pieces) {
     return true;
   }
   const t = normalizeTable(raw);
-  if (has(t, 'breakdown', 'amount_spent_usd')) {
-    p.adsManager = [...(p.adsManager ?? []), ...t.rows];
+  // The month report's long files: one number per row.
+  if (has(t, 'level', 'breakdown', 'segment', 'metric', 'value')) {
+    p.adsLong = [...(p.adsLong ?? []), ...t.rows];
     return true;
   }
+  if (has(t, 'platform', 'breakdown', 'segment', 'metric', 'value')) {
+    p.socialLong = [...(p.socialLong ?? []), ...t.rows];
+    return true;
+  }
+  if (has(t, 'breakdown', 'amount_spent_usd')) {
+    addAdsManager(p, t.rows);
+    return true;
+  }
+  if (has(t, 'date', 'fb_new_follows') || has(t, 'date', 'ig_new_follows')) return fill(p, 'socialDaily', t.rows);
+  if (has(t, 'type', 'published', 'views')) return fill(p, 'monthPosts', t.rows);
+  if (has(t, 'platform', 'on', 'type', 'person')) return fill(p, 'comments', t.rows);
+  if (has(t, 'source', 'leads')) return fill(p, 'leadsBySource', t.rows);
+  if (has(t, 'name', 'what_happened')) return fill(p, 'lateLeads', t.rows);
+  if (has(t, 'topic', 'finding')) return fill(p, 'insights', t.rows);
   if (has(t, 'ad_name', 'amount_spent_usd')) {
     p.creative = [...(p.creative ?? []), ...t.rows];
     return true;
@@ -140,13 +167,82 @@ function classify(raw: Table, p: Pieces) {
   return false;
 }
 
-function fill<K extends 'kpis' | 'milestones' | 'daily' | 'campaigns' | 'adsByAd' | 'phases' | 'leads' | 'dmThreads' | 'commentThreads' | 'posts'>(
-  p: Pieces,
-  k: K,
-  rows: Row[],
-) {
+function fill<
+  K extends
+    | 'kpis'
+    | 'milestones'
+    | 'daily'
+    | 'campaigns'
+    | 'adsByAd'
+    | 'phases'
+    | 'leads'
+    | 'dmThreads'
+    | 'commentThreads'
+    | 'posts'
+    | 'socialDaily'
+    | 'monthPosts'
+    | 'comments'
+    | 'leadsBySource'
+    | 'lateLeads'
+    | 'insights',
+>(p: Pieces, k: K, rows: Row[]) {
   if (!p[k]?.length) p[k] = rows;
   return true;
+}
+
+/** The dimensions that tell one Ads Manager row from another (level, breakdown, ad, platform, placement, age, day, …). */
+const AM_DIMS = ['level', 'breakdown', 'ad_name', 'ad', 'platform', 'placement', 'device', 'age', 'gender', 'date', 'week', 'region', 'hour', 'reporting_starts'];
+
+/** Adds Ads Manager rows, skipping any already taken from another file of the same pull. */
+function addAdsManager(p: Pieces, rows: Row[]) {
+  const seen = (p.amKeys ??= new Set());
+  for (const r of rows) {
+    const k = AM_DIMS.map((d) => text(r[d]).toLowerCase()).join('|');
+    if (seen.has(k)) continue;
+    seen.add(k);
+    (p.adsManager ??= []).push(r);
+  }
+}
+
+/** The long ads file (one metric per row) back into Ads Manager rows, with the same column names as its tables. */
+function pivotAdsLong(rows: Row[]): Row[] {
+  const groups = new Map<string, Row>();
+  for (const r of rows) {
+    const g = [r.level, r.breakdown, r.ad, r.segment, r.reporting_start].map(text).join('|');
+    let row = groups.get(g);
+    if (!row) {
+      row = {
+        reporting_starts: r.reporting_start,
+        reporting_ends: r.reporting_end,
+        campaign_name: r.campaign,
+        ad_set_name: r.ad_set,
+        level: r.level,
+        breakdown: r.breakdown,
+        ...(text(r.ad) ? { ad_name: r.ad } : {}),
+        ...segmentDims(text(r.breakdown), text(r.segment)),
+      };
+      groups.set(g, row);
+    }
+    const k = key(r.metric);
+    row[/^usd$/i.test(text(r.unit)) && !/_usd$/.test(k) ? `${k}_usd` : k] = r.value;
+  }
+  return [...groups.values()];
+}
+
+/** "Facebook | Facebook Reels | In-app" under Placement → platform, placement and device columns. */
+function segmentDims(breakdown: string, seg: string): Row {
+  const b = breakdown.toLowerCase();
+  const parts = seg.split(' | ');
+  if (/^platform/.test(b)) return { platform: seg };
+  if (/^placement/.test(b)) return { platform: parts[0], placement: parts[1], device: parts[2] };
+  if (/age and gender/.test(b)) return { age: parts[0], gender: parts[1] };
+  if (/^age/.test(b)) return { age: seg };
+  if (/^gender/.test(b)) return { gender: seg };
+  if (/^day/.test(b)) return { date: seg };
+  if (/^week/.test(b)) return { week: seg };
+  if (/^region/.test(b)) return { region: seg };
+  if (/time of day|hour/.test(b)) return { hour: seg };
+  return {};
 }
 
 function platformOf(v: unknown): Platform | null {
@@ -167,6 +263,18 @@ function fromJson(data: unknown, p: Pieces): boolean {
   } else if ('report_range' in obj || 'followers_now' in obj) {
     p.summary ??= obj;
     found = true;
+  }
+  // The month report: report details, then groups of tables ("tables": Ads Manager, "social": the pages and inbox).
+  const meta = obj.report as Row | undefined;
+  if (meta && typeof meta === 'object' && !Array.isArray(meta) && ('reporting_start' in meta || 'reporting_end' in meta)) {
+    p.reportMeta ??= meta;
+    found = true;
+  }
+  for (const [k, v] of Object.entries(obj)) {
+    if (!v || typeof v !== 'object' || Array.isArray(v) || /^(summary|audience|report|messages_leads|leads)$/.test(k) || /phase_summary|comparison/.test(k)) continue;
+    for (const t of Object.values(v as Record<string, unknown>))
+      if (Array.isArray(t) && t.length && typeof t[0] === 'object' && t[0] !== null)
+        found = classify({ headers: Object.keys(t[0] as object), rows: t as Row[] }, p) || found;
   }
   for (const [k, v] of Object.entries(obj)) {
     if (Array.isArray(v) && v.length && typeof v[0] === 'object' && v[0] !== null) {
@@ -248,8 +356,10 @@ export async function readFollowerFiles(files: InputFile[], readWorkbook: ReadWo
   const skipped: string[] = [];
   const errors: string[] = [];
   await collect(files, readWorkbook, p, used, skipped, errors);
+  // The long ads file adds only what the tables didn't already give.
+  if (p.adsLong?.length) addAdsManager(p, pivotAdsLong(p.adsLong));
 
-  const fromPack = p.kpis || p.campaigns || p.adsByAd || p.daily || p.creative ? packToReport(p) : null;
+  const fromPack = isMonthPack(p) ? monthPackToReport(p) : p.kpis || p.campaigns || p.adsByAd || p.daily || p.creative ? packToReport(p) : null;
   if (fromPack && (fromPack.report.totals || Object.keys(fromPack.report.pages).length)) {
     return { report: fromPack.report, warnings: fromPack.warnings, errors, used, skipped };
   }
@@ -259,7 +369,9 @@ export async function readFollowerFiles(files: InputFile[], readWorkbook: ReadWo
   }
   const why = files.every((f) => SKIP.test(f.name))
     ? 'PDFs and pictures can’t be read for numbers. Add the data files (the .zip, the .json or the .csv tables).'
-    : 'No follower numbers were found. Use the data pack (.zip), its .json or .csv files, the Excel workbook, or the CSV from the report guide.';
+    : files.every((f) => SKIP.test(f.name) || /\.xlsx$/i.test(f.name))
+      ? 'The Excel workbook is laid out for reading, with titles and notes, so it isn’t enough on its own. Add the report’s .json, its CSV .zip or the two ALL_METRICS CSVs.'
+      : 'No follower numbers were found. Use the data pack (.zip), its .json or .csv files, the Excel workbook, or the CSV from the report guide.';
   return { report: null, warnings: [], errors: [...errors, why], used, skipped };
 }
 
@@ -743,11 +855,15 @@ function leadsOf(p: Pieces): { stats: LeadStats; inbox: ReportExtras['inbox'] } 
 const KINDS: [RegExp, string][] = [
   [/class interest/i, 'Asked about a class'],
   [/unclear/i, 'Just said hi'],
+  [/ride guide/i, 'Asked for the ride guide'],
+  [/tech guide/i, 'Asked for the tech guide'],
+  [/ride|road/i, 'Ride and road talk'],
   [/praise|past student|testimonial|ugc|community/i, 'Past students and other riders'],
   [/customer service/i, 'Help with a giveaway or order'],
   [/out of area/i, 'Outside the area'],
   [/feedback/i, 'Feedback on a post'],
   [/not relevant|spam/i, 'Spam or unreadable'],
+  [/^other$/i, 'Other'],
 ];
 
 /** The Ads Manager report with a row per ad, age and gender: totals, each ad, ages and genders for the follower ad set. */
@@ -852,9 +968,9 @@ function adsManagerPieces(rows: Row[]) {
     label,
     spend: val(r, 'amount_spent_usd') ?? 0,
     impressions: val(r, 'impressions'),
-    visits: val(r, 'results_profile_page_visits'),
+    visits: val(r, 'results_profile_page_visits', 'results'),
     linkClicks: val(r, 'link_clicks'),
-    newFollowers: val(r, 'new_followers_ig_follows_fb_likes') ?? (val(r, 'instagram_follows') ?? 0) + (val(r, 'facebook_page_likes') ?? 0),
+    newFollowers: val(r, 'new_followers_ig_follows_fb_likes') ?? (val(r, 'instagram_follows') ?? 0) + (val(r, 'facebook_page_likes', 'facebook_likes') ?? 0),
   });
   // The Facebook vs Instagram rows carry the whole path, for the private platform breakdown.
   const toPlatformRow = (r: Row, label: string): AdBreakdownRow => ({
@@ -865,10 +981,14 @@ function adsManagerPieces(rows: Row[]) {
     clicksAll: val(r, 'clicks_all'),
     igProfileVisits: val(r, 'instagram_profile_visits'),
     igFollows: val(r, 'instagram_follows'),
-    fbLikes: val(r, 'facebook_page_likes'),
+    fbLikes: val(r, 'facebook_page_likes', 'facebook_likes'),
     conversations: val(r, 'messaging_conversations_started'),
   });
-  const kind = (r: Row) => text(r.breakdown).toLowerCase();
+  // "Totals (no breakdown)", "none" and blank are all the whole ad set (or ad).
+  const kind = (r: Row) => {
+    const k = text(r.breakdown).toLowerCase();
+    return /^(none|totals.*)$/.test(k) ? '' : k;
+  };
   // Breakdowns are read at campaign / ad set level; the same breakdown per ad would count twice.
   const whole = (r: Row) => !/^ad$/i.test(text(r.level));
   const none = rows.filter((r) => /^(none)?$/.test(kind(r)));
@@ -879,19 +999,41 @@ function adsManagerPieces(rows: Row[]) {
         reach: val(totalRow, 'reach'),
         impressions: val(totalRow, 'impressions'),
         frequency: val(totalRow, 'frequency'),
-        visits: val(totalRow, 'results_profile_page_visits'),
+        visits: val(totalRow, 'results_profile_page_visits', 'results'),
         igProfileVisits: val(totalRow, 'instagram_profile_visits'),
         linkClicks: val(totalRow, 'link_clicks'),
         clicksAll: val(totalRow, 'clicks_all'),
         engagements: val(totalRow, 'post_engagements'),
         igFollows: val(totalRow, 'instagram_follows'),
-        fbLikes: val(totalRow, 'facebook_page_likes'),
+        fbLikes: val(totalRow, 'facebook_page_likes', 'facebook_likes'),
+        conversations: val(totalRow, 'messaging_conversations_started'),
         newFollowers: val(totalRow, 'new_followers_ig_follows_fb_likes'),
         dailyBudget: /daily/i.test(text(totalRow.budget)) ? parseNumber(text(totalRow.budget).replace(/[^0-9.]/g, '')) : null,
       }
     : null;
   const byAd = new Map<string, { igFollows: number | null }>();
-  for (const r of none.filter((r) => /^ad$/i.test(text(r.level)) && text(r.ad))) byAd.set(text(r.ad).toLowerCase(), { igFollows: val(r, 'instagram_follows') });
+  const adName = (r: Row) => text(r.ad) || text(r.ad_name);
+  const adRows = none.filter((r) => /^ad$/i.test(text(r.level)) && adName(r));
+  for (const r of adRows) byAd.set(adName(r).toLowerCase(), { igFollows: val(r, 'instagram_follows') });
+  // Each ad on its own (the month report's "ads" table).
+  const ads: ReportAd[] = adRows.map((r) => ({
+    metaName: adName(r),
+    spend: val(r, 'amount_spent_usd'),
+    reach: val(r, 'reach'),
+    impressions: val(r, 'impressions'),
+    igFollows: val(r, 'instagram_follows'),
+    results: val(r, 'results_profile_page_visits', 'results'),
+    followsCredited: val(r, 'new_followers_ig_follows_fb_likes') ?? ((val(r, 'instagram_follows') ?? 0) + (val(r, 'facebook_page_likes', 'facebook_likes') ?? 0) || null),
+    ...(text(r.delivery) ? { status: text(r.delivery) } : {}),
+    linkClicks: val(r, 'link_clicks'),
+    engagements: val(r, 'post_engagements'),
+  }));
+  // Visits per day from the ads (the Day breakdown).
+  const days = rows
+    .filter((r) => kind(r) === 'day' && whole(r))
+    .map((r) => ({ date: toISO(r.date), visits: val(r, 'results_profile_page_visits', 'results') }))
+    .filter((d): d is { date: ISODate; visits: number } => !!d.date && d.visits !== null)
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
 
   // Tiny rows (under 1% of spend) fold into "Other" so the chart stays readable.
   const fold = (list: AdBreakdownRow[], keepAll = false) => {
@@ -917,7 +1059,9 @@ function adsManagerPieces(rows: Row[]) {
   };
   const placements = new Map<string, AdBreakdownRow>();
   for (const r of rows.filter((r) => kind(r) === 'placement' && whole(r))) {
-    const label = `${text(r.platform)} ${text(r.placement)}`.trim();
+    // "Facebook" + "Feed" → "Facebook Feed"; "Facebook" + "Facebook Reels" stays "Facebook Reels".
+    const pl = text(r.placement);
+    const label = pl.toLowerCase().startsWith(text(r.platform).toLowerCase()) ? pl : `${text(r.platform)} ${pl}`.trim();
     const row = toRow(r, label);
     const prevRow = placements.get(label);
     placements.set(
@@ -938,6 +1082,9 @@ function adsManagerPieces(rows: Row[]) {
   return {
     totals,
     byAd,
+    ads,
+    days,
+    campaign: text(totalRow?.campaign_name),
     placements: fold([...placements.values()]),
     platforms: fold(
       rows.filter((r) => kind(r) === 'platform' && whole(r)).map((r) => toPlatformRow(r, text(r.platform))),
@@ -948,5 +1095,285 @@ function adsManagerPieces(rows: Row[]) {
       .map((r) => toRow(r, text(r.age).replace('–', '-')))
       .sort((a, b) => (a.label < b.label ? -1 : 1)),
     genders: rows.filter((r) => kind(r) === 'gender' && whole(r) && known(text(r.gender))).map((r) => toRow(r, text(r.gender))),
+  };
+}
+
+// ---------- The month report (Claude's Meta pull: JSON, CSV zip, long CSVs, Excel) ----------
+
+/** The month report's files: report details, social totals or the long ads file, without the November pack's summary. */
+function isMonthPack(p: Pieces): boolean {
+  return !!(p.reportMeta || p.socialLong?.length || p.adsLong?.length || (p.adsManager?.length && p.socialDaily?.length)) && !p.summary && !p.kpis;
+}
+
+const DAY_KEYS: Record<string, Platform> = { fb: 'facebook', ig: 'instagram' };
+
+function monthPackToReport(p: Pieces): { report: FollowerReport; warnings: string[] } {
+  const warnings: string[] = [];
+  const meta = p.reportMeta ?? {};
+  const am = adsManagerPieces(p.adsManager ?? []);
+  const firstDate = (...vals: unknown[]) => vals.map(toISO).find(Boolean) ?? null;
+  const am0 = p.adsManager?.[0] ?? {};
+  const s0 = p.socialLong?.[0] ?? {};
+  const periodStart = firstDate(meta.reporting_start, s0.reporting_start, am0.reporting_starts, p.adsLong?.[0]?.reporting_start) ?? '';
+  const periodEnd = firstDate(meta.reporting_end, s0.reporting_end, am0.reporting_ends, p.adsLong?.[0]?.reporting_end) ?? '';
+
+  // Page totals ("Totals"), day by day ("Day"), followers by city and by age and gender. The first value of each wins.
+  const totals = new Map<string, number>();
+  const days = new Map<ISODate, Map<string, number>>();
+  const cities: Partial<Record<Platform, { city: string; share: number }[]>> = {};
+  const men: Partial<Record<Platform, number>> = {};
+  const put = (m: Map<string, number>, k: string, v: number) => {
+    if (!m.has(k)) m.set(k, v);
+  };
+  for (const r of p.socialLong ?? []) {
+    const plat = platformOf(r.platform) ?? (/combined/i.test(text(r.platform)) ? 'combined' : null);
+    const b = text(r.breakdown).toLowerCase();
+    const v = num(r.value);
+    if (!plat || v === null) continue;
+    if (b === 'totals') put(totals, `${plat}|${key(r.metric)}`, v);
+    else if (b === 'day') {
+      const d = toISO(r.segment);
+      if (d) put(days.get(d) ?? days.set(d, new Map()).get(d)!, `${plat}|${key(r.metric)}`, v);
+    } else if (/city/.test(b) && plat !== 'combined') {
+      const list = (cities[plat] ??= []);
+      if (!list.some((c) => c.city === text(r.segment))) list.push({ city: text(r.segment), share: v > 1 ? v / 100 : v });
+    } else if (/age and gender/.test(b) && plat !== 'combined' && /\bmen\b|\bmale\b/i.test(text(r.segment)) && !/women/i.test(text(r.segment)))
+      men[plat] = (men[plat] ?? 0) + (v > 1 ? v / 100 : v);
+  }
+  // The wide day-by-day table ("FB new follows", "IG views", …) fills any day the long file didn't have.
+  for (const r of p.socialDaily ?? []) {
+    const d = toISO(r.date);
+    if (!d) continue;
+    const m = days.get(d) ?? days.set(d, new Map()).get(d)!;
+    for (const [k, v] of Object.entries(r)) {
+      const plat = DAY_KEYS[k.slice(0, 2)];
+      const n = num(v);
+      if (plat && k[2] === '_' && n !== null) put(m, `${plat}|${k.slice(3)}`, n);
+    }
+  }
+  const tot = (plat: Platform | 'combined', ...names: string[]) => {
+    for (const n of names) {
+      const hit = [...totals.entries()].find(([k]) => k === `${plat}|${n}` || k.startsWith(`${plat}|${n}_`));
+      if (hit) return hit[1];
+    }
+    return null;
+  };
+  const sorted = [...days.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
+  const dayVal = (m: Map<string, number>, plat: Platform, ...names: string[]) => names.map((n) => m.get(`${plat}|${n}`)).find((v) => v !== undefined) ?? null;
+  const daily: FollowerDay[] = sorted
+    .map(([date, m]) => ({ date, instagram: dayVal(m, 'instagram', 'new_follows'), facebook: dayVal(m, 'facebook', 'new_follows') }))
+    .filter((d): d is FollowerDay => d.instagram !== null && d.facebook !== null);
+
+  const pages: FollowerReport['pages'] = {};
+  const followers: FollowerReport['followers'] = {};
+  const startFollowers: Partial<Record<Platform, number>> = {};
+  for (const plat of ['facebook', 'instagram'] as const) {
+    const net = tot(plat, 'net_new_followers');
+    const total = tot(plat, 'total_followers');
+    // Meta's daily follows are before unfollows; the month's net is after them.
+    const gross = daily.length ? daily.reduce((n, d) => n + d[plat], 0) : null;
+    const any = [net, total, tot(plat, 'views')].some((v) => v !== null);
+    if (!any && gross === null) continue;
+    pages[plat] = {
+      newFollows: gross ?? net,
+      unfollows: gross !== null && net !== null ? Math.max(0, gross - net) : null,
+      visits: tot(plat, 'page_or_profile_visits', 'page_visits', 'profile_visits'),
+      views: tot(plat, 'views'),
+      reach: tot(plat, 'viewers', 'reach'),
+      interactions: tot(plat, 'interactions'),
+      conversations: tot(plat, 'messaging_contacts'),
+      linkClicks: tot(plat, 'link_clicks'),
+      viewsFromAds: tot(plat, 'views_from_ads'),
+      viewsOrganic: tot(plat, 'views_organic'),
+    };
+    if (total !== null) followers[plat] = { total, date: periodEnd };
+    if (total !== null && net !== null) startFollowers[plat] = total - net;
+  }
+  if (!Object.keys(pages).length) warnings.push('No Facebook or Instagram page totals were in the files, so the page numbers stay as they were.');
+  if (!am.totals) warnings.push('No Ads Manager totals were in the files, so the ad numbers stay as they were.');
+
+  // Who follows: the JSON's audience (men/women, countries, cities), else the long file's.
+  const audience = (p.audience ?? {}) as Record<string, Row>;
+  const mix: ReportExtras['followerMix'] = {};
+  for (const [k, a] of Object.entries(audience)) {
+    const plat = platformOf(k);
+    if (!plat || !a) continue;
+    const us = Array.isArray(a.countries) ? (a.countries as [string, number][]).find((c) => /united states|^us$/i.test(String(c[0])))?.[1] : undefined;
+    mix[plat] = { men: num(a.men) !== null ? Math.round(num(a.men)! * 10) / 1000 : null, us: us !== undefined ? Math.round(Number(us) * 10) / 1000 : null };
+    if (!cities[plat] && Array.isArray(a.cities)) cities[plat] = (a.cities as [string, number][]).map(([c, v]) => ({ city: String(c), share: Number(v) / 100 }));
+  }
+  for (const plat of ['facebook', 'instagram'] as const) if (!mix[plat] && men[plat] !== undefined) mix[plat] = { men: Math.round(men[plat]! * 1000) / 1000, us: null };
+
+  const budget = parseNumber(text(meta.budget).replace(/[^0-9.]/g, '')) || null;
+  const t = am.totals;
+  const extra: ReportExtras = {};
+  if (t) {
+    extra.adStats = {
+      spend: t.spend,
+      reach: t.reach,
+      impressions: t.impressions,
+      frequency: t.frequency,
+      visits: t.visits,
+      igProfileVisits: t.igProfileVisits,
+      fbPageVisits: t.visits !== null && t.igProfileVisits !== null ? Math.round((t.visits - t.igProfileVisits) * 100) / 100 : null,
+      linkClicks: t.linkClicks,
+      clicksAll: t.clicksAll,
+      engagements: t.engagements,
+      // Ads Manager lists Instagram follows and Facebook likes, not Facebook follows.
+      followsCredited: t.newFollowers ?? ((t.igFollows ?? 0) + (t.fbLikes ?? 0) || null),
+      igFollows: t.igFollows,
+      fbLikes: t.fbLikes,
+      fbFollows: null,
+      conversations: t.conversations ?? null,
+      dailyBudget: budget ?? t.dailyBudget ?? null,
+    };
+  }
+  if (am.placements.length) extra.placements = am.placements;
+  if (am.platforms.length) extra.platformSplit = am.platforms;
+  if (am.ages.length) extra.ageBands = am.ages;
+  if (am.genders.length) extra.genders = am.genders;
+  if (am.days.length) extra.dailyVisits = am.days;
+  const content = monthContent(p.monthPosts ?? []);
+  if (content) extra.content = content;
+  const leads = monthLeads(p, tot);
+  if (leads) {
+    extra.leads = leads.stats;
+    if (leads.inbox) extra.inbox = leads.inbox;
+  }
+  if (Object.keys(mix).length) extra.followerMix = mix;
+  const notes = (p.insights ?? []).map((r) => ({ topic: text(r.topic), finding: text(r.finding), action: text(r.action) })).filter((n) => n.finding);
+  if (notes.length) extra.notes = notes;
+
+  return {
+    report: {
+      periodStart,
+      periodEnd,
+      campaign: text(meta.campaign) || am.campaign,
+      totals: t ? { spend: t.spend, reach: t.reach, impressions: t.impressions, igFollows: t.igFollows, results: t.visits } : null,
+      ads: am.ads,
+      pages,
+      followers,
+      daily,
+      ...(Object.keys(startFollowers).length ? { startFollowers } : {}),
+      ...(Object.keys(cities).length ? { topCities: Object.fromEntries(Object.entries(cities).map(([k, v]) => [k, v!.slice(0, 5)])) } : {}),
+      extra,
+    },
+    warnings,
+  };
+}
+
+/** What went out: posts, reels, carousels, photos and stories, counted once when crossposted, and the most-watched posts. */
+function monthContent(rows: Row[]): ContentStats | null {
+  if (!rows.length) return null;
+  const story = (r: Row) => /story/i.test(text(r.type));
+  const feed = rows.filter((r) => !story(r));
+  const count = (list: Row[], re: RegExp) => list.filter((r) => re.test(text(r.type))).length;
+  const on = (re: RegExp) => feed.filter((r) => re.test(text(r.platform))).length;
+  const sum = (k: string) => feed.reduce((n, r) => n + (num(r[k]) ?? 0), 0);
+  const top: TopPost[] = [...feed]
+    .sort((a, b) => (num(b.views) ?? 0) - (num(a.views) ?? 0))
+    .slice(0, 8)
+    .map((r) => ({
+      date: text(r.published),
+      type: text(r.type),
+      platform: /both/i.test(text(r.platform)) ? 'Both' : text(r.platform),
+      title: text(r.post),
+      views: num(r.views),
+      viewers: num(r.reach_ig) ?? num(r.viewers_fb),
+      interactions: num(r.interactions),
+    }));
+  return {
+    feedPosts: feed.length,
+    reels: count(feed, /reel/i),
+    carousels: count(feed, /carousel|multi/i),
+    photos: count(feed, /photo/i),
+    stories: rows.length - feed.length,
+    onFacebook: on(/facebook|both/i),
+    onInstagram: on(/instagram|both/i),
+    both: on(/both/i),
+    likes: sum('likes'),
+    comments: sum('comments'),
+    shares: sum('shares'),
+    saves: sum('saves'),
+    top,
+  };
+}
+
+/** Everyone who asked about a class (names shortened in the report), what the comments were about, and where the leads came from. */
+function monthLeads(p: Pieces, tot: (plat: Platform | 'combined', ...names: string[]) => number | null): { stats: LeadStats; inbox: ReportExtras['inbox'] } | null {
+  const people: Lead[] = (p.leads ?? []).map((r) => {
+    const stands = Object.keys(r).find((k) => k.startsWith('where_it_stands'));
+    return {
+      name: text(r.name),
+      temperature: text(r.temperature),
+      source: text(r.came_in_through) || text(r.source),
+      platform: text(r.platform),
+      date: text(r.first_contact) || text(r.date),
+      from: text(r.lives_in) || text(r.from),
+      range: text(r.nearest_range) || text(r.range),
+      interest: text(r.interest),
+      asked: text(r.what_they_said) || text(r.asked),
+      outcome: stands ? text(r[stands]) : text(r.outcome),
+      ...(text(r.next_step) ? { nextStep: text(r.next_step) } : {}),
+    };
+  });
+  const total = tot('combined', 'people_interested_in_a_class') ?? (people.length || null);
+  if (total === null) return null;
+  const byTemperature: Record<string, number> = {};
+  for (const pp of people) byTemperature[pp.temperature] = (byTemperature[pp.temperature] ?? 0) + 1;
+  if (!people.length)
+    for (const t of ['Hot', 'Warm', 'Early']) {
+      const v = (tot('facebook', `leads_${t.toLowerCase()}`) ?? 0) + (tot('instagram', `leads_${t.toLowerCase()}`) ?? 0);
+      if (v) byTemperature[t] = v;
+    }
+  // Each person counts once, at the first range named ("Livermore or San Bruno" → Livermore); San Bruno and South SF are offered together.
+  const counts = new Map<string, number>();
+  for (const pp of people) {
+    const first = pp.range
+      .replace(/\s*\(.*\)$/, '')
+      .split(/,\s*|\s+or\s+/)[0]
+      .trim();
+    const r = /san bruno|south s(an )?f/i.test(first) ? 'San Bruno / South SF' : first;
+    if (r) counts.set(r, (counts.get(r) ?? 0) + 1);
+  }
+  // Comments by what they were about.
+  const kinds = new Map<string, number>();
+  for (const r of p.comments ?? []) {
+    const cat = text(r.type);
+    const label = KINDS.find(([re]) => re.test(cat))?.[1] ?? (cat || 'Other');
+    kinds.set(label, (kinds.get(label) ?? 0) + 1);
+  }
+  const order = KINDS.map(([, l]) => l);
+  const kindList = [...kinds.entries()]
+    .sort(([a], [b]) => (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b)))
+    .map(([label, comments]) => ({ label, messages: 0, comments }));
+  const bySource = (p.leadsBySource ?? [])
+    .map((r) => ({ source: text(r.source), leads: num(r.leads) ?? 0, spend: num(r.ad_spend_usd) }))
+    .filter((r) => r.source && r.leads);
+  const late = (p.lateLeads ?? []).map((r) => {
+    const where = [text(r.where), text(r.range)].filter(Boolean).join(', ');
+    return `${text(r.name)}${where ? ` (${where})` : ''}: ${text(r.what_happened)}${text(r.next_step) ? ` Next: ${text(r.next_step)}` : ''}`;
+  });
+  const platforms = (['instagram', 'facebook'] as const).flatMap((pl) => {
+    const rate = tot(pl, 'response_rate');
+    return rate !== null ? [{ platform: pl, responseRate: rate > 1 ? rate / 100 : rate, responseTime: '' }] : [];
+  });
+  return {
+    stats: {
+      total,
+      byTemperature,
+      viaDm: people.length ? people.filter((x) => /dm|message/i.test(x.source)).length : null,
+      viaComment: people.length ? people.filter((x) => !/dm|message/i.test(x.source)).length : null,
+      askedLicense: null,
+      givenLink: null,
+      rangeDemand: [...counts].map(([range, count]) => ({ range, count })).sort((a, b) => b.count - a.count),
+      topQuestions: [],
+      people,
+      goodSigns: [],
+      ...(kindList.length ? { kinds: kindList } : {}),
+      ...(bySource.length ? { bySource } : {}),
+      ...(late.length ? { late: late.length } : {}),
+    },
+    inbox: platforms.length || late.length ? { platforms, notes: late.map((l) => `After the cut-off: ${l}`) } : null,
   };
 }

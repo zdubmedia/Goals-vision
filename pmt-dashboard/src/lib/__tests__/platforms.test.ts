@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { bandOf, versusTypical } from '../benchmarks';
-import { seedFollowers, summarizeFollowers } from '../followers';
+import { seedFollowers, seedNovember, summarizeFollowers } from '../followers';
 import { platformNumbers } from '../platforms';
 import { DEFAULT_SETTINGS } from '../seed';
 
 describe('Facebook vs Instagram', () => {
-  const f = seedFollowers();
+  const f = seedNovember();
   const s = summarizeFollowers(f, DEFAULT_SETTINGS);
   const p = platformNumbers(f, s)!;
 
@@ -21,6 +21,16 @@ describe('Facebook vs Instagram', () => {
     expect(p.instagram.followRate).toBeCloseTo(0.215, 3);
     expect(p.facebook.share).toBeCloseTo(0.622, 3);
     expect(p.both).toMatchObject({ followers: 419, visits: 3111, reach: 43473, clickers: 1797, conversations: 8 });
+  });
+});
+
+describe('Facebook vs Instagram in December', () => {
+  it('uses Facebook likes when the report has no Facebook follows', () => {
+    const f = seedFollowers();
+    const p = platformNumbers(f, summarizeFollowers(f, DEFAULT_SETTINGS))!;
+    expect(p.facebook).toMatchObject({ spend: 291.74, followers: 108, followersEstimated: false });
+    expect(p.instagram).toMatchObject({ spend: 206.79, followers: 178 });
+    expect(p.both.followers).toBe(286);
   });
 });
 

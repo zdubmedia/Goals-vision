@@ -14,6 +14,7 @@ import type { SectionProps } from '../Dashboard';
 import { PlacementsCard } from './AdsPart';
 
 export const PLATFORM_NAV = [
+  { id: 'p-notes', label: 'Report notes' },
   { id: 'p-split', label: 'Facebook vs Instagram' },
   { id: 'p-bench', label: 'Benchmarks' },
   { id: 'p-placements', label: 'Placements' },
@@ -43,6 +44,7 @@ export function PlatformView({ f, state, colors }: SectionProps & { f: FollowerC
           </span>
         </p>
       </Card>
+      {(f.notes?.length ?? 0) > 0 && <NotesSection notes={f.notes!} />}
       {p ? (
         <>
           <SplitSection p={p} f={f} colors={colors} />
@@ -62,6 +64,28 @@ export function PlatformView({ f, state, colors }: SectionProps & { f: FollowerC
       )}
       <IdeasSection p={p} />
     </>
+  );
+}
+
+// ---------- What the report itself says ----------
+
+function NotesSection({ notes }: { notes: NonNullable<FollowerCampaign['notes']> }) {
+  return (
+    <Section id="p-notes" title="What the report says" subtitle="The findings that came with this month's report, and what to do with each.">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {notes.map((n) => (
+          <Card key={n.topic + n.finding}>
+            <p className="text-xs font-semibold uppercase tracking-wide text-accentink">{n.topic}</p>
+            <p className="mt-1 text-sm">{n.finding}</p>
+            {n.action && (
+              <p className="mt-2 border-l-2 border-line pl-2 text-xs text-ink2">
+                <span className="font-semibold">What to do:</span> {n.action}
+              </p>
+            )}
+          </Card>
+        ))}
+      </div>
+    </Section>
   );
 }
 
@@ -201,6 +225,12 @@ function SplitSection({ p, f, colors }: { p: Trio; f: FollowerCampaign; colors: 
         )}
       </div>
 
+      {!fb.followersEstimated && f.adStats?.fbFollows === null && (
+        <p className="mt-3 text-xs text-muted">
+          Facebook here counts the Instagram follows and Facebook Page likes Ads Manager ties to the Facebook placements; Ads Manager doesn't list Facebook follows. The
+          last row counts every new follower each page got.
+        </p>
+      )}
       {fb.followersEstimated && (
         <p className="mt-3 text-xs text-muted">
           * Ads Manager's per-platform report counts Facebook likes, not follows. The campaign shows Facebook follows on its own, and those can only happen on Facebook,

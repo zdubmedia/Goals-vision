@@ -4,7 +4,7 @@ import { sanitize } from '../dashboard/sections/Insights';
 import { fmtDate, fmtRange } from '../lib/dates';
 import readXlsxFile from 'read-excel-file/browser';
 import { readFollowerFiles, type ReadResult } from '../lib/followerPack';
-import { applyFollowerReport, type FollowerReport } from '../lib/followerReport';
+import { applyReport, isNewMonth, monthLabel, type FollowerReport } from '../lib/followerReport';
 import { PLATFORM_LABEL, seedFollowers } from '../lib/followers';
 import { fmtDateTime, int, money } from '../lib/format';
 import type { FollowerAd, FollowerCampaign, FollowerCount, FollowerPage } from '../lib/types';
@@ -63,7 +63,8 @@ export function FollowersPanel() {
   return (
     <>
       <PanelTitle title="Follower ads">
-        The numbers behind the Follower ads tab. When a new report is ready, drop its files below (the guide says how to pull them), check what was found, and press Save.
+        The numbers behind the Follower ads tab. Each month, drop all of Claude's report files below at once, check what was found, and press Save. A new month keeps the
+        last one under the Month menu.
         You can also type numbers in by hand, and add each ad's pictures under Ads.
       </PanelTitle>
 
@@ -378,9 +379,9 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
     <Card>
       <h2 className="text-base font-semibold">Upload the report</h2>
       <p className="mt-1 max-w-3xl text-sm text-ink2">
-        Drop in what Claude gives you: the data pack <strong>.zip</strong>, its <strong>.json</strong> or <strong>.csv</strong> files, the <strong>Excel</strong>{' '}
-        workbook, or the one-file CSV from the guide. Several files at once is fine. PDFs and screenshots are accepted but skipped, because their numbers are already in
-        the data files. Nothing changes for PMT until you press Save.
+        Drop in everything Claude's month report gives you, all at once: the <strong>.json</strong>, the <strong>CSV .zip</strong>, the two <strong>ALL_METRICS</strong>{' '}
+        CSVs, the <strong>Excel</strong> workbook and the PDF. Any of the data files works on its own too (the JSON is the most complete); the same numbers in several
+        files are only counted once, and PDFs and pictures are skipped. Nothing changes for PMT until you press Save.
       </p>
       <label
         onDragOver={(e) => {
@@ -416,10 +417,7 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
       </label>
       <p className="mt-2 flex flex-wrap gap-3 text-sm">
         <a className="font-semibold text-accentink underline" href="/report-kit/follower-report-guide.md" download>
-          Download the report guide
-        </a>
-        <a className="font-semibold text-accentink underline" href="/report-kit/follower-report-template.csv" download>
-          Download the one-file CSV template
+          Download the monthly report guide (with the request to paste into Claude)
         </a>
       </p>
 
@@ -437,6 +435,12 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
             <li>
               <strong>Dates:</strong> {fmtRange({ start: r.periodStart, end: r.periodEnd })}
             </li>
+            {isNewMonth(f, r) && (
+              <li className="rounded-md bg-accent/10 px-2 py-1">
+                <strong>A new month.</strong> {monthLabel(f.start).replace(' follower ads', '')} ({fmtRange({ start: f.start, end: f.asOf }, false)}) is kept as it is and
+                stays viewable from the Month menu on the dashboard; the ads’ pictures and your text carry over.
+              </li>
+            )}
             {r.totals && (
               <li>
                 <strong>Follower ads:</strong> {r.ads.length} ads, {money(r.totals.spend)} spent, {int(r.totals.reach)} people reached, {int(r.totals.results)} page
@@ -478,10 +482,16 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
               </li>
             )}
           </ul>
-          <p className="mt-2 text-xs text-muted">
-            Read: {res.used.join(', ') || 'none'}
-            {res.skipped.length > 0 && <> · Skipped: {res.skipped.join(', ')}</>}
-          </p>
+          <details className="mt-2 text-xs text-muted">
+            <summary className="cursor-pointer">
+              Read {res.used.length} file{res.used.length === 1 ? '' : 's'}
+              {res.skipped.length > 0 && <>, skipped {res.skipped.length} (PDFs, pictures and the like)</>}
+            </summary>
+            <p className="mt-1">
+              Read: {res.used.join(', ') || 'none'}
+              {res.skipped.length > 0 && <> · Skipped: {res.skipped.join(', ')}</>}
+            </p>
+          </details>
           {warnings.map((w) => (
             <div key={w} className="mt-2">
               <Note tone="warn">{w}</Note>
@@ -492,7 +502,7 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
               variant="primary"
               icon="check"
               onClick={() => {
-                onApply(applyFollowerReport(f, r, () => newId('fad')));
+                onApply(applyReport(f, r, () => newId('fad')));
                 setRes(null);
               }}
             >
@@ -527,6 +537,11 @@ function ExtrasFound({ x }: { x: NonNullable<FollowerReport['extra']> }) {
       {c && (
         <li>
           <strong>Content:</strong> {int(c.feedPosts)} posts ({int(c.reels)} reels), {int(c.stories)} stories, {c.top.length} top posts
+        </li>
+      )}
+      {x.notes && x.notes.length > 0 && (
+        <li>
+          <strong>Report notes:</strong> {x.notes.length} findings, on your Platform breakdown tab
         </li>
       )}
       {l && (

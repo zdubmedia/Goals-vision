@@ -261,6 +261,15 @@ describe('API', () => {
     await call('/api/state', { method: 'PUT', token, body: JSON.stringify({ state: s, baseVersion: s.version }) });
     const shown = await (await call(`/api/report?t=${s.share.token}`)).json();
     expect(shown.followers.ads).toHaveLength(6);
+    // December is on screen, with November kept.
+    expect(shown.followers.start).toBe('2026-12-01');
+    expect(shown.followers.pastMonths.map((m: { start: string }) => m.start)).toEqual(['2026-11-01']);
+    expect(s.followers.notes.length).toBeGreaterThan(0);
+    expect(shown.followers.notes).toBeUndefined();
+    expect(shown.followers.pastMonths[0].inbox).toBeUndefined();
+    expect(shown.followers.pastMonths[0].platformSplit).toBeUndefined();
+    expect(s.followers.leads.bySource[0].spend).toBe(119.38);
+    expect(shown.followers.leads.bySource[0]).toEqual({ source: 'ad3 - Learn2Ride the right way', leads: 11, spend: null });
     // Inbox notes, follow-up flags and the platform breakdown are for the admin only.
     expect(s.followers.inbox).toBeTruthy();
     expect(shown.followers.inbox).toBeUndefined();
@@ -268,9 +277,12 @@ describe('API', () => {
     expect(shown.followers.platformSplit).toBeUndefined();
     expect(shown.followers.placements).toBeUndefined();
     expect(shown.followers.ageBands).toHaveLength(6);
-    const people = shown.followers.leads.people as { name: string; outcome: string; followUp?: boolean }[];
-    expect(people.some((p) => 'followUp' in p)).toBe(false);
-    expect(people.some((p) => /no reply/i.test(p.outcome))).toBe(false);
-    expect(people.find((p) => p.name === 'Travis B.')?.outcome).toMatch(/Salinas booking link/);
+    const people = shown.followers.leads.people as { name: string; outcome: string; followUp?: boolean; nextStep?: string }[];
+    expect(people.some((p) => 'followUp' in p || 'nextStep' in p)).toBe(false);
+    expect(people.some((p) => /no reply|never (got a )?repl|never answered/i.test(p.outcome))).toBe(false);
+    expect(s.followers.leads.people.find((p: { name: string }) => p.name === 'Merlin R.').outcome).toBe('Never got a reply.');
+    expect(people.find((p) => p.name === 'Passport P.')?.outcome).toMatch(/Jan 16 Livermore/);
+    const nov = shown.followers.pastMonths[0].leads.people as { name: string; outcome: string }[];
+    expect(nov.find((p) => p.name === 'Travis B.')?.outcome).toMatch(/Salinas booking link/);
   });
 });

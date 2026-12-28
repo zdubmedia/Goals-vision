@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applyFollowerReport, friendlyAdName, parseFollowerReport } from '../followerReport';
-import { seedFollowers, summarizeFollowers, upgradeFollowers } from '../followers';
+import { applyFollowerReport, applyReport, friendlyAdName, parseFollowerReport } from '../followerReport';
+import { seedFollowers, seedNovember, summarizeFollowers, upgradeFollowers } from '../followers';
 import { DEFAULT_SETTINGS } from '../seed';
 import { tableFromCsv } from '../tabular';
 import type { FollowerCampaign } from '../types';
+import * as REPORTS from '../seed/followerReportDec27';
 
 const csv = readFileSync(new URL('./fixtures/follower-report-nov11.csv', import.meta.url), 'utf8');
 
@@ -46,7 +47,7 @@ describe('follower report CSV', () => {
 });
 
 describe('follower campaign', () => {
-  const f = seedFollowers();
+  const f = seedNovember();
   const s = summarizeFollowers(f, DEFAULT_SETTINGS);
 
   it('starts from the November final pack, keeping the friendly ad names', () => {
@@ -124,14 +125,14 @@ describe('follower campaign', () => {
       whyHtml: '<p>My own words</p>',
       enabled: true,
     };
-    const up = upgradeFollowers(misread);
+    const up = upgradeFollowers(misread, { through: 'november' });
     const u = summarizeFollowers(up, DEFAULT_SETTINGS);
     expect([u.profileVisits, u.linkClicks, u.adFollows, u.spend]).toEqual([3111, 2152, 419, 525.51]);
     expect(up.ads.find((a) => a.id === 'fad-3')).toMatchObject({ profileVisits: 1968, follows: 242, imageKeys: ['img-1'] });
     expect(up.ads.map((a) => a.name)).toContain('Learn to ride the right way (V2, new photo)');
     expect(up).toMatchObject({ whyHtml: '<p>My own words</p>', enabled: true, updatedAt: '2026-12-01T18:00:00.000Z' });
     // Once filled in, it's left alone.
-    expect(upgradeFollowers(up)).toEqual(up);
+    expect(upgradeFollowers(up, { through: 'november' })).toEqual(up);
   });
 
   it('adds the app-screen numbers to a November saved before them, and stops counting crossposted views twice', () => {
@@ -139,15 +140,15 @@ describe('follower campaign', () => {
       ...f,
       pages: f.pages.map(({ fromNonFollowers: _n, watchMinutes: _w, threeSecondViews: _t, ...p }) => (p.platform === 'instagram' ? { ...p, views: 41052 } : p)),
     };
-    const up = upgradeFollowers(before);
+    const up = upgradeFollowers(before, { through: 'november' });
     expect(up.pages.find((p) => p.platform === 'instagram')?.views).toBe(29760);
     expect(up.pages.find((p) => p.platform === 'facebook')).toMatchObject({ watchMinutes: 1091, fromNonFollowers: { views: 0.934 } });
-    expect(upgradeFollowers(up)).toEqual(up);
+    expect(upgradeFollowers(up, { through: 'november' })).toEqual(up);
   });
 
   it('leaves a campaign someone already saved alone, apart from filling in Ads Manager names', () => {
     const edited = { ...f, asOf: '2026-11-15', updatedAt: '2026-11-15T08:00:00.000Z', ads: f.ads.map((a) => ({ ...a, metaName: undefined })) };
-    const up = upgradeFollowers(edited);
+    const up = upgradeFollowers(edited, { through: 'november' });
     expect(up.asOf).toBe('2026-11-15');
     expect(up.ads.find((a) => a.id === 'fad-3')?.metaName).toBe('ad3 - Learn2Ride the right way');
   });
@@ -158,5 +159,55 @@ describe('follower campaign', () => {
     const rep = { ...parsed.report, ads: [...parsed.report.ads, { metaName: 'ad5 - gift cards', spend: 5, reach: 100, impressions: 120, igFollows: 1, results: 3 }] };
     const next = applyFollowerReport(f, rep, () => 'new-id');
     expect(next.ads.find((a) => a.id === 'new-id')).toMatchObject({ name: 'Gift cards', metaName: 'ad5 - gift cards', spend: 5 });
+  });
+});
+
+describe('a new month', () => {
+  const f = seedFollowers();
+  const s = summarizeFollowers(f, DEFAULT_SETTINGS);
+
+  it('moves on to December and keeps November', () => {
+    expect([f.start, f.asOf]).toEqual(['2026-12-01', '2026-12-27']);
+    expect(f.pastMonths?.map((m) => [m.start, m.asOf])).toEqual([['2026-11-01', '2026-11-30']]);
+    expect(summarizeFollowers(f.pastMonths![0], DEFAULT_SETTINGS).newFollows).toBe(507);
+    expect(s.spend).toBeCloseTo(498.53);
+    expect([s.newFollows, s.unfollows, s.netFollows]).toEqual([392, 14, 378]);
+    expect([s.startTotal, s.nowTotal]).toEqual([1562, 1940]);
+    expect(s.costPerFollower).toBeCloseTo(1.27, 2);
+    expect(s.adFollows).toBe(286);
+    expect(s.fbFollows).toBeNull();
+    expect(f.previous).toEqual({ label: 'November follower ads', spend: 525.51, follows: 507 });
+    expect(f.pace?.map((p) => [p.label, p.spend ?? null, p.follows ?? null])).toEqual([
+      ['Before any ads', null, null],
+      ['October ads', 503.72, 84],
+      ['November follower ads', 525.51, 507],
+    ]);
+    expect(f.adPeriods?.map((p) => p.label)).toEqual(['October ad run', 'November follower ads']);
+    expect(f.history.find((h) => h.date === '2026-12-01')).toEqual({ date: '2026-12-01', instagram: 707, facebook: 855 });
+  });
+
+  it('keeps the ads’ pictures, the text and the show/hide switch when a saved November moves on', () => {
+    const nov = seedNovember();
+    const saved: FollowerCampaign = {
+      ...nov,
+      enabled: true,
+      whyHtml: '<p>My own words</p>',
+      updatedAt: '2026-12-02T10:00:00.000Z',
+      ads: nov.ads.map((a) => (a.id === 'fad-3' ? { ...a, imageKeys: ['img-1'] } : a)),
+    };
+    const up = upgradeFollowers(saved);
+    expect(up).toMatchObject({ start: '2026-12-01', enabled: true, whyHtml: '<p>My own words</p>' });
+    expect(up.ads.find((a) => a.id === 'fad-3')).toMatchObject({ imageKeys: ['img-1'], spend: 119.38 });
+    expect(up.pastMonths?.[0]).toMatchObject({ start: '2026-11-01', whyHtml: '<p>My own words</p>' });
+    expect(up.pastMonths?.[0].ads.find((a) => a.id === 'fad-3')?.spend).toBeCloseTo(306.35);
+    // Loading it again changes nothing.
+    expect(upgradeFollowers(up)).toEqual(up);
+  });
+
+  it('updates the month in place when the same month comes in again', () => {
+    const { DEC_27_REPORT } = REPORTS;
+    const again = applyReport(f, DEC_27_REPORT, () => 'x');
+    expect(again.pastMonths).toHaveLength(1);
+    expect(summarizeFollowers(again, DEFAULT_SETTINGS)).toEqual(s);
   });
 });

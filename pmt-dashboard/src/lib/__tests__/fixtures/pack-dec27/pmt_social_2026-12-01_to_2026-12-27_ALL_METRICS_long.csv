@@ -1,0 +1,537 @@
+reporting_start,reporting_end,platform,breakdown,segment,metric,value,unit,source
+2026-12-01,2026-12-27,Facebook,Totals,All,Net new followers,179.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Total followers,1034.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Views,95650.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Views from ads,70867.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Views organic,24783.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Page or profile visits,3981.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Interactions,455.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Link clicks,1213.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Messaging contacts,7.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Conversations started,7.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Response rate,0.444,fraction,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Ad spend,291.74,USD,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Cost per net new follower,1.6298,USD,derived
+2026-12-01,2026-12-27,Facebook,Totals,All,Net follower per visit rate,0.044964,fraction,derived
+2026-12-01,2026-12-27,Facebook,Totals,All,People interested in a class,16.0,count,inbox
+2026-12-01,2026-12-27,Facebook,Totals,All,Leads: Hot,1.0,count,inbox
+2026-12-01,2026-12-27,Facebook,Totals,All,Leads: Warm,9.0,count,inbox
+2026-12-01,2026-12-27,Facebook,Totals,All,Leads: Early,6.0,count,inbox
+2026-12-01,2026-12-27,Facebook,Totals,All,DM conversations,6.0,count,inbox
+2026-12-01,2026-12-27,Facebook,Totals,All,Comments from other people,64.0,count,inbox
+2026-12-01,2026-12-27,Instagram,Totals,All,Net new followers,199.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Total followers,906.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Views,35829.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Views from ads,18694.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Views organic,13516.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Page or profile visits,1011.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Interactions,683.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Link clicks,778.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Messaging contacts,4.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Conversations started,5.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Response rate,0.833,fraction,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Ad spend,206.79,USD,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Cost per net new follower,1.0391,USD,derived
+2026-12-01,2026-12-27,Instagram,Totals,All,Net follower per visit rate,0.196835,fraction,derived
+2026-12-01,2026-12-27,Instagram,Totals,All,People interested in a class,5.0,count,inbox
+2026-12-01,2026-12-27,Instagram,Totals,All,Leads: Hot,2.0,count,inbox
+2026-12-01,2026-12-27,Instagram,Totals,All,Leads: Warm,1.0,count,inbox
+2026-12-01,2026-12-27,Instagram,Totals,All,Leads: Early,2.0,count,inbox
+2026-12-01,2026-12-27,Instagram,Totals,All,DM conversations,4.0,count,inbox
+2026-12-01,2026-12-27,Instagram,Totals,All,Comments from other people,11.0,count,inbox
+2026-12-01,2026-12-27,Facebook,Totals,All,Viewers (unique),51151.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,"Reach (unique, rounded by Meta)",17600.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Feed posts published,26.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Reels published,13.0,count,meta
+2026-12-01,2026-12-27,Facebook,Totals,All,Stories published,78.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Feed posts published,32.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Reels published,18.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,Stories published,61.0,count,meta
+2026-12-01,2026-12-27,Instagram,Totals,All,"Bio link taps, last 30 days (Nov 28 - Dec 27)",222.0,count,meta
+2026-12-01,2026-12-27,Combined,Totals,All,Net new followers,378.0,count,meta
+2026-12-01,2026-12-27,Combined,Totals,All,Total followers,1940.0,count,meta
+2026-12-01,2026-12-27,Combined,Totals,All,Views,131479.0,count,meta
+2026-12-01,2026-12-27,Combined,Totals,All,Page or profile visits,4992.0,count,meta
+2026-12-01,2026-12-27,Combined,Totals,All,Interactions,1138.0,count,meta
+2026-12-01,2026-12-27,Combined,Totals,All,Ad spend,498.53,USD,meta
+2026-12-01,2026-12-27,Combined,Totals,All,Cost per net new follower,1.3189,USD,derived
+2026-12-01,2026-12-27,Combined,Totals,All,People interested in a class,21.0,count,inbox
+2026-12-01,2026-12-27,Combined,Totals,All,Ad spend per interested person,23.7395,USD,derived
+2026-12-01,2026-12-27,Combined,Totals,All,DM conversations,10.0,count,inbox
+2026-12-01,2026-12-27,Combined,Totals,All,Comments from other people,75.0,count,inbox
+2026-12-01,2026-12-27,Facebook,Day,2026-12-01,views,3138.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-01,viewers,2656.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-01,interactions,19.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-01,link clicks (mostly ad taps),38.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-01,Page visits,126.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-01,new follows,6.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-01,views,1780.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-01,reach,1258.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-01,interactions,40.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-01,link clicks (mostly ad taps),40.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-01,profile visits,48.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-01,new follows,9.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-01,views from ads,2905.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-01,views organic,233.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-01,views from ads,914.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-01,views organic,641.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-02,views,3525.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-02,viewers,3021.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-02,interactions,12.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-02,link clicks (mostly ad taps),69.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-02,Page visits,203.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-02,new follows,6.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-02,views,1322.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-02,reach,900.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-02,interactions,22.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-02,link clicks (mostly ad taps),38.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-02,profile visits,52.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-02,new follows,6.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-02,views from ads,3243.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-02,views organic,282.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-02,views from ads,677.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-02,views organic,402.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-03,views,3784.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-03,viewers,3117.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-03,interactions,21.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-03,link clicks (mostly ad taps),51.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-03,Page visits,162.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-03,new follows,13.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-03,views,1143.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-03,reach,744.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-03,interactions,24.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-03,link clicks (mostly ad taps),18.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-03,profile visits,22.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-03,new follows,5.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-03,views from ads,3469.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-03,views organic,315.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-03,views from ads,556.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-03,views organic,274.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-04,views,3070.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-04,viewers,2532.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-04,interactions,13.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-04,link clicks (mostly ad taps),41.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-04,Page visits,121.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-04,new follows,4.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-04,views,1371.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-04,reach,901.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-04,interactions,17.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-04,link clicks (mostly ad taps),38.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-04,profile visits,46.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-04,new follows,9.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-04,views from ads,2554.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-04,views organic,516.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-04,views from ads,542.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-04,views organic,451.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-05,views,2475.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-05,viewers,2052.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-05,interactions,15.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-05,link clicks (mostly ad taps),35.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-05,Page visits,111.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-05,new follows,4.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-05,views,1754.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-05,reach,1107.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-05,interactions,36.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-05,link clicks (mostly ad taps),38.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-05,profile visits,46.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-05,new follows,12.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-05,views from ads,2260.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-05,views organic,215.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-05,views from ads,562.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-05,views organic,1093.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-06,views,3308.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-06,viewers,2824.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-06,interactions,16.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-06,link clicks (mostly ad taps),54.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-06,Page visits,156.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-06,new follows,6.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-06,views,1267.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-06,reach,1034.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-06,interactions,15.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-06,link clicks (mostly ad taps),35.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-06,profile visits,47.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-06,new follows,12.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-06,views from ads,3005.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-06,views organic,303.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-06,views from ads,788.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-06,views organic,366.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-07,views,3393.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-07,viewers,2921.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-07,interactions,7.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-07,link clicks (mostly ad taps),49.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-07,Page visits,156.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-07,new follows,3.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-07,views,923.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-07,reach,975.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-07,interactions,25.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-07,link clicks (mostly ad taps),42.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-07,profile visits,52.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-07,new follows,11.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-07,views from ads,3131.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-07,views organic,262.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-07,views from ads,615.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-07,views organic,171.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-08,views,3185.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-08,viewers,2752.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-08,interactions,5.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-08,link clicks (mostly ad taps),31.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-08,Page visits,112.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-08,new follows,1.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-08,views,1626.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-08,reach,966.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-08,interactions,46.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-08,link clicks (mostly ad taps),24.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-08,profile visits,28.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-08,new follows,5.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-08,views from ads,2739.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-08,views organic,446.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-08,views from ads,652.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-08,views organic,624.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-09,views,3578.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-09,viewers,3131.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-09,interactions,10.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-09,link clicks (mostly ad taps),54.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-09,Page visits,196.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-09,new follows,12.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-09,views,1021.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-09,reach,776.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-09,interactions,21.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-09,link clicks (mostly ad taps),19.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-09,profile visits,33.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-09,new follows,2.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-09,views from ads,3135.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-09,views organic,443.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-09,views from ads,420.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-09,views organic,464.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-10,views,3166.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-10,viewers,2746.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-10,interactions,18.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-10,link clicks (mostly ad taps),40.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-10,Page visits,117.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-10,new follows,2.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-10,views,1396.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-10,reach,840.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-10,interactions,13.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-10,link clicks (mostly ad taps),13.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-10,profile visits,18.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-10,new follows,4.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-10,views from ads,2501.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-10,views organic,665.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-10,views from ads,511.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-10,views organic,533.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-11,views,3667.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-11,viewers,3043.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-11,interactions,12.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-11,link clicks (mostly ad taps),39.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-11,Page visits,126.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-11,new follows,6.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-11,views,1011.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-11,reach,728.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-11,interactions,10.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-11,link clicks (mostly ad taps),23.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-11,profile visits,33.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-11,new follows,7.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-11,views from ads,3351.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-11,views organic,316.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-11,views from ads,566.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-11,views organic,267.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-12,views,2972.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-12,viewers,2455.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-12,interactions,11.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-12,link clicks (mostly ad taps),44.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-12,Page visits,138.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-12,new follows,6.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-12,views,969.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-12,reach,895.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-12,interactions,11.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-12,link clicks (mostly ad taps),32.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-12,profile visits,37.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-12,new follows,6.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-12,views from ads,2751.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-12,views organic,221.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-12,views from ads,706.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-12,views organic,142.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-13,views,2694.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-13,viewers,2116.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-13,interactions,10.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-13,link clicks (mostly ad taps),28.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-13,Page visits,96.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-13,new follows,3.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-13,views,914.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-13,reach,676.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-13,interactions,9.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-13,link clicks (mostly ad taps),16.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-13,profile visits,20.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-13,new follows,9.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-13,views from ads,2327.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-13,views organic,367.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-13,views from ads,573.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-13,views organic,154.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-14,views,3180.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-14,viewers,2682.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-14,interactions,7.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-14,link clicks (mostly ad taps),48.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-14,Page visits,144.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-14,new follows,7.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-14,views,938.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-14,reach,875.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-14,interactions,7.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-14,link clicks (mostly ad taps),29.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-14,profile visits,42.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-14,new follows,5.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-14,views from ads,2923.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-14,views organic,257.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-14,views from ads,712.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-14,views organic,84.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-15,views,2483.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-15,viewers,2206.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-15,interactions,11.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-15,link clicks (mostly ad taps),33.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-15,Page visits,117.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-15,new follows,7.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-15,views,1220.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-15,reach,1039.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-15,interactions,9.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-15,link clicks (mostly ad taps),45.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-15,profile visits,53.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-15,new follows,11.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-15,views from ads,2375.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-15,views organic,108.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-15,views from ads,863.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-15,views organic,282.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-16,views,2029.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-16,viewers,1765.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-16,interactions,13.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-16,link clicks (mostly ad taps),42.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-16,Page visits,136.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-16,new follows,5.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-16,views,1229.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-16,reach,1154.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-16,interactions,12.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-16,link clicks (mostly ad taps),30.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-16,profile visits,34.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-16,new follows,7.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-16,views from ads,1715.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-16,views organic,314.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-16,views from ads,910.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-16,views organic,284.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-17,views,2194.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-17,viewers,1862.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-17,interactions,13.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-17,link clicks (mostly ad taps),41.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-17,Page visits,145.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-17,new follows,6.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-17,views,1255.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-17,reach,1083.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-17,interactions,18.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-17,link clicks (mostly ad taps),40.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-17,profile visits,47.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-17,new follows,9.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-17,views from ads,1951.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-17,views organic,243.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-17,views from ads,939.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-17,views organic,237.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-18,views,1883.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-18,viewers,1584.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-18,interactions,5.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-18,link clicks (mostly ad taps),33.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-18,Page visits,100.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-18,new follows,4.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-18,views,1044.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-18,reach,948.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-18,interactions,13.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-18,link clicks (mostly ad taps),31.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-18,profile visits,42.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-18,new follows,5.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-18,views from ads,1683.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-18,views organic,200.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-18,views from ads,857.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-18,views organic,99.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-19,views,2126.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-19,viewers,1777.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-19,interactions,13.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-19,link clicks (mostly ad taps),41.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-19,Page visits,126.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-19,new follows,7.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-19,views,1504.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-19,reach,1152.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-19,interactions,48.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-19,link clicks (mostly ad taps),35.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-19,profile visits,42.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-19,new follows,11.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-19,views from ads,1697.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-19,views organic,429.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-19,views from ads,825.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-19,views organic,650.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-20,views,2573.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-20,viewers,2006.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-20,interactions,10.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-20,link clicks (mostly ad taps),55.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-20,Page visits,176.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-20,new follows,7.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-20,views,1353.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-20,reach,1091.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-20,interactions,26.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-20,link clicks (mostly ad taps),30.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-20,profile visits,43.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-20,new follows,12.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-20,views from ads,2209.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-20,views organic,364.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-20,views from ads,857.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-20,views organic,419.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-21,views,2963.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-21,viewers,2603.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-21,interactions,16.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-21,link clicks (mostly ad taps),49.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-21,Page visits,155.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-21,new follows,10.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-21,views,1318.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-21,reach,1039.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-21,interactions,26.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-21,link clicks (mostly ad taps),21.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-21,profile visits,35.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-21,new follows,7.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-21,views from ads,2440.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-21,views organic,523.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-21,views from ads,762.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-21,views organic,523.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-22,views,2558.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-22,viewers,2144.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-22,interactions,17.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-22,link clicks (mostly ad taps),49.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-22,Page visits,159.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-22,new follows,8.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-22,views,1077.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-22,reach,926.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-22,interactions,22.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-22,link clicks (mostly ad taps),31.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-22,profile visits,31.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-22,new follows,10.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-22,views from ads,2248.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-22,views organic,310.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-22,views from ads,748.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-22,views organic,291.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-23,views,3159.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-23,viewers,2765.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-23,interactions,16.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-23,link clicks (mostly ad taps),49.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-23,Page visits,164.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-23,new follows,8.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-23,views,1152.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-23,reach,1108.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-23,interactions,10.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-23,link clicks (mostly ad taps),20.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-23,profile visits,26.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-23,new follows,2.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-23,views from ads,2517.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-23,views organic,642.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-23,views from ads,727.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-23,views organic,396.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-24,views,2809.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-24,viewers,2311.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-24,interactions,10.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-24,link clicks (mostly ad taps),39.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-24,Page visits,119.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-24,new follows,7.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-24,views,1014.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-24,reach,770.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-24,interactions,19.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-24,link clicks (mostly ad taps),13.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-24,profile visits,21.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-24,new follows,4.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-24,views from ads,2407.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-24,views organic,402.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-24,views from ads,537.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-24,views organic,447.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-25,views,16190.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-25,viewers,11880.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-25,interactions,81.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-25,link clicks (mostly ad taps),60.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-25,Page visits,275.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-25,new follows,19.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-25,views,3081.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-25,reach,2566.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-25,interactions,92.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-25,link clicks (mostly ad taps),26.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-25,profile visits,39.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-25,new follows,9.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-25,views from ads,3341.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-25,views organic,12849.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-25,views from ads,502.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-25,views organic,2534.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-26,views,5102.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-26,viewers,3843.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-26,interactions,54.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-26,link clicks (mostly ad taps),48.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-26,Page visits,162.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-26,new follows,9.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-26,views,1798.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-26,reach,1456.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-26,interactions,72.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-26,link clicks (mostly ad taps),24.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-26,profile visits,34.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-26,new follows,14.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-26,views from ads,2606.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-26,views organic,2496.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-26,views from ads,541.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-26,views organic,1189.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-27,views,4446.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-27,viewers,3673.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-27,interactions,20.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-27,link clicks (mostly ad taps),53.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-27,Page visits,183.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-27,new follows,7.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-27,views,1349.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-27,reach,1169.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-27,interactions,20.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-27,link clicks (mostly ad taps),27.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-27,profile visits,40.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-27,new follows,6.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-27,views from ads,3384.0,count,meta
+2026-12-01,2026-12-27,Facebook,Day,2026-12-27,views organic,1062.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-27,views from ads,832.0,count,meta
+2026-12-01,2026-12-27,Instagram,Day,2026-12-27,views organic,499.0,count,meta
+2026-12-01,2026-12-27,Facebook,Followers by age and gender,18-24 Men,Share of followers,0.007,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by age and gender,25-34 Men,Share of followers,0.11,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by age and gender,35-44 Men,Share of followers,0.233,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by age and gender,45-54 Men,Share of followers,0.188,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by age and gender,55-64 Men,Share of followers,0.136,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by age and gender,65+ Men,Share of followers,0.065,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by age and gender,18-24 Women,Share of followers,0.003,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by age and gender,25-34 Women,Share of followers,0.041,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by age and gender,35-44 Women,Share of followers,0.079,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by age and gender,45-54 Women,Share of followers,0.056,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by age and gender,55-64 Women,Share of followers,0.062,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by age and gender,65+ Women,Share of followers,0.02,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by city,San Jose,Share of followers,0.122,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by city,San Francisco,Share of followers,0.035,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by city,Stockton,Share of followers,0.026,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by city,Salinas,Share of followers,0.023,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by city,Sacramento,Share of followers,0.019,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by city,Livermore,Share of followers,0.016,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by city,Oakland,Share of followers,0.015,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by city,Santa Rosa,Share of followers,0.013,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by city,Modesto,Share of followers,0.012,fraction,meta
+2026-12-01,2026-12-27,Facebook,Followers by city,Santa Clara,Share of followers,0.012,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by age and gender,18-24 Men,Share of followers,0.045,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by age and gender,25-34 Men,Share of followers,0.161,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by age and gender,35-44 Men,Share of followers,0.259,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by age and gender,45-54 Men,Share of followers,0.161,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by age and gender,55-64 Men,Share of followers,0.076,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by age and gender,65+ Men,Share of followers,0.053,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by age and gender,18-24 Women,Share of followers,0.02,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by age and gender,25-34 Women,Share of followers,0.06,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by age and gender,35-44 Women,Share of followers,0.074,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by age and gender,45-54 Women,Share of followers,0.061,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by age and gender,55-64 Women,Share of followers,0.019,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by age and gender,65+ Women,Share of followers,0.011,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by city,San Jose,Share of followers,0.052,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by city,San Francisco,Share of followers,0.04,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by city,Oakland,Share of followers,0.036,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by city,Sacramento,Share of followers,0.024,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by city,Stockton,Share of followers,0.023,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by city,Salinas,Share of followers,0.022,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by city,Daly City,Share of followers,0.019,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by city,Antioch,Share of followers,0.018,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by city,Livermore,Share of followers,0.017,fraction,meta
+2026-12-01,2026-12-27,Instagram,Followers by city,Dublin,Share of followers,0.015,fraction,meta

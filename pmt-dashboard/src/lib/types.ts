@@ -234,6 +234,9 @@ export interface FollowerPage {
   /** People who messaged (messaging contacts / conversations started). */
   messagers: number | null;
   linkClicks?: number | null;
+  /** Views from the ads and from the posts (organic), when the report splits them. */
+  viewsFromAds?: number | null;
+  viewsOrganic?: number | null;
   /** Video: views of 3 seconds or more, and minutes watched. */
   threeSecondViews?: number | null;
   watchMinutes?: number | null;
@@ -254,7 +257,7 @@ export interface FollowerCount {
 /** New follows on one day, from any source. */
 export type FollowerDay = FollowerCount;
 
-export type PageMetric = 'follows' | 'views' | 'reach' | 'interactions' | 'linkClicks' | 'visits' | 'messagers' | 'threeSecondViews' | 'watchMinutes';
+export type PageMetric = 'follows' | 'views' | 'reach' | 'interactions' | 'linkClicks' | 'visits' | 'messagers' | 'threeSecondViews' | 'watchMinutes' | 'viewsOrganic';
 
 /** The follower campaign's Ads Manager totals. */
 export interface AdStats {
@@ -273,6 +276,10 @@ export interface AdStats {
   followsCredited: number | null;
   igFollows: number | null;
   fbLikes: number | null;
+  /** Facebook follows Meta ties to the ads, when a report has them (Ads Manager itself only lists Facebook likes). */
+  fbFollows?: number | null;
+  /** Message conversations started from the ads. */
+  conversations?: number | null;
   dailyBudget?: number | null;
 }
 
@@ -347,6 +354,8 @@ export interface Lead {
   outcome: string;
   /** Still waiting on PMT. Only the admin sees this. */
   followUp?: boolean;
+  /** What PMT should do next. Only the admin sees this. */
+  nextStep?: string;
 }
 
 export interface LeadStats {
@@ -362,6 +371,10 @@ export interface LeadStats {
   goodSigns: string[];
   /** Everyone who messaged or commented, sorted by why ("Asked about a class", "Just said hi", …). */
   kinds?: { label: string; messages: number; comments: number }[];
+  /** Where the people who asked came from (an ad, a post, a message), with the ad spend behind each when known. */
+  bySource?: { source: string; leads: number; spend: number | null }[];
+  /** People who asked after the report's cut-off date. */
+  late?: number;
 }
 
 /** Inbox health. Only the admin sees this. */
@@ -408,8 +421,8 @@ export interface FollowerCampaign {
   /** Profile and Page visits from the ads, per day. */
   dailyVisits?: { date: ISODate; visits: number }[];
   phases?: AdPhase[];
-  /** New follows a day in earlier stretches, for comparison (e.g. before any ads). */
-  pace?: { label: string; perDay: number }[];
+  /** New follows a day in earlier stretches, for comparison (e.g. before any ads), with what was spent and gained when known. */
+  pace?: { label: string; perDay: number; spend?: number | null; follows?: number | null }[];
   /** The ads before this campaign, for comparison. */
   previous?: { label: string; spend: number; follows: number } | null;
   /** Followers before any ads ran. */
@@ -419,6 +432,10 @@ export interface FollowerCampaign {
   inbox?: InboxNotes | null;
   /** Share of followers who are men / in the US, by platform (0–1). */
   followerMix?: Partial<Record<Platform, { men: number | null; us: number | null }>>;
+  /** Findings from the report itself ("V2 is tiring", …). Only the admin sees these. */
+  notes?: { topic: string; finding: string; action: string }[];
+  /** Earlier months, newest last, as they stood when the next month's report came in. */
+  pastMonths?: FollowerCampaign[];
   /** Basic + Intermediate + ARC Level 1, for "a rider who keeps training" in the value table. */
   ladderPrice: number;
   whyHtml: string;

@@ -1,7 +1,7 @@
-// Reads the weekly follower-ads report CSV (one row per number; see
-// public/report-kit/follower-report-guide.md) and applies it to the campaign.
+// Reads the older one-row-per-number follower report CSV, and applies any report (see followerPack.ts for the monthly
+// files) to the campaign: in place for the same month, or as a new month that keeps the last one under pastMonths.
 
-import { isISODate, type ISODate } from './dates';
+import { daysBetween, isISODate, type ISODate } from './dates';
 import { parseNumber, type Table } from './tabular';
 import type { AdStats, FollowerAd, FollowerCampaign, FollowerDay, FollowerPage, PageMetric, Platform } from './types';
 
@@ -27,6 +27,8 @@ export interface PageTotals {
   threeSecondViews?: number | null;
   watchMinutes?: number | null;
   fromNonFollowers?: FollowerPage['fromNonFollowers'];
+  viewsFromAds?: number | null;
+  viewsOrganic?: number | null;
   /** Meta's % change against the 30 days before (0.25 = +25%). */
   change?: Partial<Record<PageMetric, number>>;
 }
@@ -49,6 +51,7 @@ export type ReportExtras = Partial<
     | 'leads'
     | 'inbox'
     | 'followerMix'
+    | 'notes'
   >
 >;
 
@@ -243,6 +246,8 @@ export function applyFollowerReport(f: FollowerCampaign, rep: FollowerReport, ne
             messagers: t.conversations ?? p.messagers,
             linkClicks: t.linkClicks ?? p.linkClicks,
             ...(t.threeSecondViews != null ? { threeSecondViews: t.threeSecondViews } : {}),
+            ...(t.viewsFromAds != null ? { viewsFromAds: t.viewsFromAds } : {}),
+            ...(t.viewsOrganic != null ? { viewsOrganic: t.viewsOrganic } : {}),
             ...(t.watchMinutes != null ? { watchMinutes: t.watchMinutes } : {}),
             ...(t.fromNonFollowers ? { fromNonFollowers: { ...p.fromNonFollowers, ...t.fromNonFollowers } } : {}),
             ...(t.change ? { change: { ...p.change, ...t.change } } : {}),
@@ -291,4 +296,93 @@ function mergeDays(old: FollowerDay[], fresh: FollowerDay[]): FollowerDay[] {
   const byDate = new Map(old.map((d) => [d.date, d]));
   for (const d of fresh) byDate.set(d.date, d);
   return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "November follower ads", for the month a campaign starts in. */
+export function monthLabel(start: ISODate): string {
+  return `${MONTH_NAMES[Number(start.slice(5, 7)) - 1]} follower ads`;
+}
+
+/** Whether a report covers a later month than the one the campaign holds now. */
+export function isNewMonth(f: FollowerCampaign, rep: FollowerReport): boolean {
+  return !!rep.periodStart && rep.periodStart > f.asOf;
+}
+
+/** Applies a report: the same month updates in place; a later month starts a new one and keeps this one under pastMonths. */
+export function applyReport(f: FollowerCampaign, rep: FollowerReport, newId: () => string): FollowerCampaign {
+  return isNewMonth(f, rep) ? startNewMonth(f, rep, newId) : applyFollowerReport(f, rep, newId);
+}
+
+/**
+ * A new month: this month is kept as it stands (and stays viewable), and the new one starts from its followers, ads (with
+ * their pictures), text and the comparisons it has built up: follows a day before any ads, each earlier month's spend and
+ * new followers, and the months shaded on the follows-per-day chart.
+ */
+export function startNewMonth(f: FollowerCampaign, rep: FollowerReport, newId: () => string): FollowerCampaign {
+  const { pastMonths = [], ...prev } = f;
+  const label = monthLabel(prev.start);
+  const spend = prev.adStats?.spend ?? prev.adSpend ?? prev.ads.reduce((n, a) => n + a.spend, 0);
+  const follows = prev.pages.reduce((n, p) => n + p.follows, 0);
+  const days = Math.max(1, daysBetween(prev.start, prev.asOf));
+  const pace = [...(prev.pace ?? [])].map((p) =>
+    p.label === label
+      ? { ...p, spend, follows }
+      : prev.previous && p.label === prev.previous.label && p.spend == null
+        ? { ...p, spend: prev.previous.spend, follows: prev.previous.follows }
+        : p,
+  );
+  if (!pace.some((p) => p.label === label)) pace.push({ label, perDay: Math.round((follows / days) * 10) / 10, spend, follows });
+  const count = (plat: 'instagram' | 'facebook') => prev.pages.find((p) => p.platform === plat)?.nowFollowers ?? 0;
+  const base: FollowerCampaign = {
+    enabled: prev.enabled,
+    name: prev.name,
+    start: rep.periodStart,
+    asOf: rep.periodStart,
+    locations: prev.locations,
+    areaNote: prev.areaNote,
+    ladderPrice: prev.ladderPrice,
+    whyHtml: prev.whyHtml,
+    nextHtml: prev.nextHtml,
+    questions: [],
+    ads: prev.ads.map((a) => ({
+      id: a.id,
+      name: a.name,
+      ...(a.metaName ? { metaName: a.metaName } : {}),
+      ...(a.imageKeys ? { imageKeys: a.imageKeys } : {}),
+      spend: 0,
+      follows: 0,
+      igFollows: null,
+      profileVisits: 0,
+      views: 0,
+      reach: null,
+    })),
+    pages: prev.pages.map((p) => ({
+      platform: p.platform,
+      startFollowers: p.nowFollowers,
+      nowFollowers: p.nowFollowers,
+      follows: 0,
+      unfollows: null,
+      visits: null,
+      reach: null,
+      views: null,
+      interactions: null,
+      messagers: null,
+      topCities: p.topCities,
+    })),
+    history: [...prev.history.filter((h) => h.date !== rep.periodStart), { date: rep.periodStart, instagram: count('instagram'), facebook: count('facebook') }].sort(
+      (a, b) => (a.date < b.date ? -1 : 1),
+    ),
+    daily: prev.daily,
+    baseline: prev.baseline,
+    adPeriods: [...(prev.adPeriods ?? []).filter((p) => p.label !== label), { label, start: prev.start, end: prev.asOf }],
+    beforeAds: prev.beforeAds,
+    pace,
+    previous: { label, spend, follows },
+    followerMix: prev.followerMix,
+    updatedAt: prev.updatedAt,
+    pastMonths: [...pastMonths, prev].slice(-12),
+  };
+  return applyFollowerReport(base, rep, newId);
 }

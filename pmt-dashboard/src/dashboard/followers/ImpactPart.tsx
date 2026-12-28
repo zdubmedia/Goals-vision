@@ -2,7 +2,8 @@
 
 import { useMemo } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { addDays, fmtDate, fmtRange } from '../../lib/dates';
+import { addDays, daysBetween, fmtDate, fmtRange, isISODate } from '../../lib/dates';
+import { monthLabel } from '../../lib/followerReport';
 import { PLATFORM_LABEL, type summarizeFollowers } from '../../lib/followers';
 import { compact, int, money, pct } from '../../lib/format';
 import type { TermKey } from '../../lib/glossary';
@@ -15,6 +16,22 @@ import { RankBars, SegBar, Stat } from './bits';
 
 type Summary = ReturnType<typeof summarizeFollowers>;
 type Colors = SectionProps['colors'];
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const monthName = (d: string) => MONTH_NAMES[Number(d.slice(5, 7)) - 1];
+
+/** The month before this one, when the dashboard kept it, and how many days each covers (to compare day for day). */
+function prevMonthOf(f: FollowerCampaign) {
+  const prev = f.pastMonths?.[f.pastMonths.length - 1];
+  return prev
+    ? { f: prev, days: Math.max(1, daysBetween(prev.start, prev.asOf)), name: monthName(prev.start), nowDays: Math.max(1, daysBetween(f.start, f.asOf)) }
+    : null;
+}
+
+/** Change against the month before, day for day: (this ÷ its days) ÷ (that ÷ its days) − 1. */
+function perDayChange(now: number, prevValue: number | null | undefined, pm: NonNullable<ReturnType<typeof prevMonthOf>>) {
+  return prevValue ? now / pm.nowDays / (prevValue / pm.days) - 1 : null;
+}
 
 const byPlatform = (pages: FollowerPage[]) => [...pages].sort((a, b) => (a.platform === 'instagram' ? -1 : b.platform === 'instagram' ? 1 : 0));
 const platColor = (p: Platform, colors: Colors) => (p === 'instagram' ? colors.accent : colors.loc[0]);
@@ -31,7 +48,7 @@ export function GrowthSection({ f, s, colors, short }: { f: FollowerCampaign; s:
     >
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {pages.map((p) => (
-          <PageCard key={p.platform} p={p} color={platColor(p.platform, colors)} />
+          <PageCard key={p.platform} p={p} color={platColor(p.platform, colors)} prev={prevMonthOf(f)} />
         ))}
       </div>
       {s.sinceBeforeAds && (
@@ -45,8 +62,12 @@ export function GrowthSection({ f, s, colors, short }: { f: FollowerCampaign; s:
   );
 }
 
-function PageCard({ p, color }: { p: FollowerPage; color: string }) {
+function PageCard({ p, color, prev }: { p: FollowerPage; color: string; prev: ReturnType<typeof prevMonthOf> }) {
   const gained = p.nowFollowers - p.startFollowers;
+  // Meta's own change when the report has it, else day for day against the month before.
+  const fromPrev = prev ? perDayChange(p.follows, prev.f.pages.find((x) => x.platform === p.platform)?.follows, prev) : null;
+  const change = p.change?.follows ?? fromPrev;
+  const vs = p.change?.follows !== undefined ? 'the month before' : `${prev?.name}, per day`;
   return (
     <Card>
       <p className="flex items-center gap-2 font-semibold">
@@ -65,9 +86,9 @@ function PageCard({ p, color }: { p: FollowerPage; color: string }) {
         {int(p.follows)} new follow{p.follows === 1 ? '' : 's'}
         {p.unfollows === null ? '' : p.unfollows > 0 ? `, ${int(p.unfollows)} unfollowed` : ', nobody unfollowed'}
       </p>
-      {p.change?.follows !== undefined && (
+      {change !== null && change !== undefined && (
         <p className="mt-2">
-          <Delta value={p.change.follows} vs="the month before" />
+          <Delta value={change} vs={vs} />
         </p>
       )}
     </Card>
@@ -116,7 +137,7 @@ function FollowsPerDay({ f, colors }: { f: FollowerCampaign; colors: Colors }) {
             </span>
           ))}
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3 w-4 rounded-sm" style={{ background: colors.accentSoft }} /> Follower ads running
+          <span className="inline-block h-3 w-4 rounded-sm" style={{ background: colors.accentSoft }} /> {monthLabel(f.start)}
         </span>
       </div>
       <p className="mt-2 text-xs text-muted">New follows from any source, not only the ads.</p>
@@ -156,10 +177,14 @@ const REACH_ROWS: { key: PageMetric; label: string; term?: TermKey; get: (p: Fol
   { key: 'visits', label: 'Profile and Page visits', term: 'profileVisits', get: (p) => p.visits },
   { key: 'linkClicks', label: 'Link clicks', term: 'linkTaps', get: (p) => p.linkClicks },
   { key: 'messagers', label: 'People who messaged', term: 'messagers', get: (p) => p.messagers },
+  { key: 'viewsOrganic', label: 'Views of the posts (not the ads)', get: (p) => p.viewsOrganic },
 ];
 
-/** Both pages together, and the change against the 30 days before (rebuilt from each page's own change). */
-function combined(pages: FollowerPage[], row: (typeof REACH_ROWS)[number]) {
+/**
+ * Both pages together, and the change: Meta's own against the 30 days before (rebuilt from each page's change) when the
+ * report has it, else day for day against the month before that the dashboard kept.
+ */
+function combined(pages: FollowerPage[], row: (typeof REACH_ROWS)[number], prev: ReturnType<typeof prevMonthOf>) {
   const vals = pages.map((p) => ({ now: row.get(p), ch: p.change?.[row.key] }));
   const known = vals.filter((v): v is { now: number; ch: number | undefined } => v.now !== null && v.now !== undefined);
   if (!known.length) return null;
@@ -167,14 +192,22 @@ function combined(pages: FollowerPage[], row: (typeof REACH_ROWS)[number]) {
   const withChange = known.filter((v): v is { now: number; ch: number } => v.ch !== undefined && v.ch > -1);
   const before = withChange.reduce((n, v) => n + v.now / (1 + v.ch), 0);
   const nowWithChange = withChange.reduce((n, v) => n + v.now, 0);
-  return { now, change: withChange.length === known.length && before > 0 ? nowWithChange / before - 1 : null };
+  if (withChange.length === known.length && before > 0) return { now, change: nowWithChange / before - 1, basis: 'meta' as const };
+  if (prev) {
+    const prevVals = prev.f.pages.filter((p) => pages.some((x) => x.platform === p.platform && row.get(x) != null)).map((p) => row.get(p));
+    const prevNow = prevVals.every((v) => v != null) ? prevVals.reduce<number>((n, v) => n + (v as number), 0) : null;
+    return { now, change: perDayChange(now, prevNow, prev), basis: 'month' as const };
+  }
+  return { now, change: null, basis: null };
 }
 
 export function ReachSection({ f, short, colors }: { f: FollowerCampaign; short: string; colors: Colors }) {
   const pages = byPlatform(f.pages);
-  const rows = REACH_ROWS.map((r) => ({ ...r, total: combined(pages, r) })).filter((r) => r.total && r.total.now > 0);
+  const prev = prevMonthOf(f);
+  const rows = REACH_ROWS.map((r) => ({ ...r, total: combined(pages, r, prev) })).filter((r) => r.total && r.total.now > 0);
   if (rows.length < 2) return null;
-  const hasChange = rows.some((r) => r.total!.change !== null);
+  const hasChange = rows.some((r) => r.total!.change !== null && r.total!.basis === 'meta');
+  const monthChange = rows.some((r) => r.total!.change !== null && r.total!.basis === 'month');
   return (
     <Section
       id="f-reach"
@@ -188,7 +221,9 @@ export function ReachSection({ f, short, colors }: { f: FollowerCampaign; short:
             label={r.label}
             term={r.term}
             value={compact(r.total!.now)}
-            delta={r.total!.change !== null ? <Delta value={r.total!.change} vs="the month before" /> : undefined}
+            delta={
+              r.total!.change !== null ? <Delta value={r.total!.change} vs={r.total!.basis === 'meta' ? 'the month before' : `${prev?.name}, per day`} /> : undefined
+            }
             note={pages
               .filter((p) => r.get(p) != null)
               .map((p) => `${PLATFORM_LABEL[p.platform]} ${compact(r.get(p))}`)
@@ -197,6 +232,11 @@ export function ReachSection({ f, short, colors }: { f: FollowerCampaign; short:
         ))}
       </div>
       <NewPeopleCard pages={pages} short={short} colors={colors} />
+      {monthChange && prev && (
+        <p className="mt-3 text-xs text-muted">
+          Changes compare day for day with {prev.name}: this report covers {prev.nowDays} days and {prev.name} {prev.days}, so totals alone wouldn't be fair.
+        </p>
+      )}
       {hasChange && (
         <p className="mt-3 text-xs text-muted">
           Changes are Meta's own, against the 30 days before. Those days already had {f.previous ? `the ${f.previous.label}` : 'some ads'} running, so the jump from no
@@ -414,6 +454,7 @@ export function LeadsSection({ f, s, colors, short, admin }: { f: FollowerCampai
           </dl>
         </Card>
         <div className="space-y-4">
+          {leads.bySource && leads.bySource.length > 0 && <SourceCard rows={leads.bySource} admin={admin} colors={colors} />}
           {leads.rangeDemand.length > 0 && (
             <Card>
               <p className="text-sm font-semibold">Ranges they asked about</p>
@@ -466,17 +507,56 @@ export function LeadsSection({ f, s, colors, short, admin }: { f: FollowerCampai
   );
 }
 
+/** Where the people who asked came from. The admin also sees what each ad cost per lead. */
+function SourceCard({ rows, admin, colors }: { rows: NonNullable<NonNullable<FollowerCampaign['leads']>['bySource']>; admin: boolean; colors: Colors }) {
+  const fromAds = rows.filter((r) => /^ad|ad[: ]|learn|v\d/i.test(r.source) && !/dm|message|organic|post/i.test(r.source)).reduce((n, r) => n + r.leads, 0);
+  const total = rows.reduce((n, r) => n + r.leads, 0);
+  return (
+    <Card>
+      <p className="text-sm font-semibold">Where they came from</p>
+      {fromAds > 0 && (
+        <p className="mt-0.5 text-xs text-muted">
+          {fromAds} of {total} started on an ad.
+        </p>
+      )}
+      <div className="mt-3">
+        <RankBars
+          label="Where the people who asked came from"
+          color={colors.accent}
+          rows={rows.map((r) => ({
+            label: friendlySource(r.source),
+            value: r.leads,
+            sub: admin && r.spend ? `${money(r.spend)} of ad spend, ${money(r.spend / r.leads)} a lead (only you see this)` : undefined,
+          }))}
+        />
+      </div>
+    </Card>
+  );
+}
+
+/** "ad3 - Learn2Ride the right way" → "Ad: Learn2Ride the right way"; "Learn right way V2 staging hi" → "Ad: Learn to ride the right way (V2)". */
+function friendlySource(src: string): string {
+  if (/v2/i.test(src) && /learn/i.test(src)) return 'Ad: Learn to ride the right way (V2)';
+  if (/v3/i.test(src) && /learn/i.test(src)) return 'Ad: Learn to ride the right way (V3)';
+  const m = /^ad\s*\d+\s*-\s*(.+)$/i.exec(src);
+  if (m) return `Ad: ${m[1]}`;
+  if (/^dm/i.test(src)) return 'Messages (Meta credits them to the ads)';
+  return src;
+}
+
 /** Every message and comment, by why people reached out. */
 function KindsCard({ kinds, total }: { kinds: NonNullable<NonNullable<FollowerCampaign['leads']>['kinds']>; total: number }) {
   const messages = kinds.reduce((n, k) => n + k.messages, 0);
   const comments = kinds.reduce((n, k) => n + k.comments, 0);
   const asked = kinds.find((k) => /class/i.test(k.label));
+  const withMessages = messages > 0;
   return (
     <Card className="mb-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-semibold">Everyone who reached out, sorted</p>
         <p className="text-xs text-muted">
-          {int(messages)} message threads · {int(comments)} commenters
+          {withMessages ? `${int(messages)} message threads · ` : ''}
+          {int(comments)} {withMessages ? 'commenters' : 'comments'}
         </p>
       </div>
       <div className="mt-2 overflow-x-auto">
@@ -484,7 +564,7 @@ function KindsCard({ kinds, total }: { kinds: NonNullable<NonNullable<FollowerCa
           <thead>
             <tr className="text-left text-xs text-muted">
               <th className="py-1.5 pr-3 font-semibold">Why they reached out</th>
-              <th className="py-1.5 pr-3 text-right font-semibold">Messages</th>
+              {withMessages && <th className="py-1.5 pr-3 text-right font-semibold">Messages</th>}
               <th className="py-1.5 text-right font-semibold">Comments</th>
             </tr>
           </thead>
@@ -499,7 +579,7 @@ function KindsCard({ kinds, total }: { kinds: NonNullable<NonNullable<FollowerCa
                       {k.label}
                     </span>
                   </td>
-                  <td className="tabular py-2 pr-3 text-right">{k.messages || '—'}</td>
+                  {withMessages && <td className="tabular py-2 pr-3 text-right">{k.messages || '—'}</td>}
                   <td className="tabular py-2 text-right">{k.comments || '—'}</td>
                 </tr>
               );
@@ -507,7 +587,7 @@ function KindsCard({ kinds, total }: { kinds: NonNullable<NonNullable<FollowerCa
           </tbody>
         </table>
       </div>
-      {asked && (
+      {asked && withMessages && (
         <p className="mt-2 text-xs text-muted">
           {int(total)} different people asked about a class; some commented first and then messaged, so they show up in both columns.
         </p>
@@ -543,7 +623,9 @@ function PeopleGroup({ temperature, people, admin }: { temperature: string; peop
                     </Badge>
                   )}
                 </p>
-                <p className="text-xs text-muted">{[`${sourceLabel(l.source)} on ${l.platform}`, l.date].filter(Boolean).join(' · ')}</p>
+                <p className="text-xs text-muted">
+                  {[`${sourceLabel(l.source)} on ${l.platform}`, l.date && isISODate(l.date) ? fmtDate(l.date) : l.date].filter(Boolean).join(' · ')}
+                </p>
               </div>
               <div className="min-w-0 space-y-1">
                 {wants && (
@@ -555,6 +637,11 @@ function PeopleGroup({ temperature, people, admin }: { temperature: string; peop
                 {l.outcome && (
                   <p className="text-xs text-muted">
                     <span className="font-semibold">{`PMT's answer:`}</span> {l.outcome}
+                  </p>
+                )}
+                {admin && l.nextStep && (
+                  <p className="text-xs text-ink2">
+                    <span className="font-semibold">Next step (only you see this):</span> {l.nextStep}
                   </p>
                 )}
               </div>
