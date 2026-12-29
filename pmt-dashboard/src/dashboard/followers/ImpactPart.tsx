@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { addDays, daysBetween, fmtDate, fmtRange, isISODate } from '../../lib/dates';
 import { monthLabel } from '../../lib/followerReport';
+import { comparedWith } from '../../lib/followerMonths';
 import { PLATFORM_LABEL, type summarizeFollowers } from '../../lib/followers';
 import { compact, int, money, pct } from '../../lib/format';
 import type { TermKey } from '../../lib/glossary';
@@ -28,6 +29,9 @@ function prevMonthOf(f: FollowerCampaign) {
     : null;
 }
 
+/** Meta compares with the same number of days just before the report: "the 27 days before", "the 57 days before". */
+const metaVs = comparedWith;
+
 /** Change against the month before, day for day: (this ÷ its days) ÷ (that ÷ its days) − 1. */
 function perDayChange(now: number, prevValue: number | null | undefined, pm: NonNullable<ReturnType<typeof prevMonthOf>>) {
   return prevValue ? now / pm.nowDays / (prevValue / pm.days) - 1 : null;
@@ -48,7 +52,7 @@ export function GrowthSection({ f, s, colors, short }: { f: FollowerCampaign; s:
     >
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {pages.map((p) => (
-          <PageCard key={p.platform} p={p} color={platColor(p.platform, colors)} prev={prevMonthOf(f)} />
+          <PageCard key={p.platform} p={p} color={platColor(p.platform, colors)} prev={prevMonthOf(f)} vsMeta={metaVs(f)} />
         ))}
       </div>
       {s.sinceBeforeAds && (
@@ -62,12 +66,12 @@ export function GrowthSection({ f, s, colors, short }: { f: FollowerCampaign; s:
   );
 }
 
-function PageCard({ p, color, prev }: { p: FollowerPage; color: string; prev: ReturnType<typeof prevMonthOf> }) {
+function PageCard({ p, color, prev, vsMeta }: { p: FollowerPage; color: string; prev: ReturnType<typeof prevMonthOf>; vsMeta: string }) {
   const gained = p.nowFollowers - p.startFollowers;
   // Meta's own change when the report has it, else day for day against the month before.
   const fromPrev = prev ? perDayChange(p.follows, prev.f.pages.find((x) => x.platform === p.platform)?.follows, prev) : null;
   const change = p.change?.follows ?? fromPrev;
-  const vs = p.change?.follows !== undefined ? 'the month before' : `${prev?.name}, per day`;
+  const vs = p.change?.follows !== undefined ? vsMeta : `${prev?.name}, per day`;
   return (
     <Card>
       <p className="flex items-center gap-2 font-semibold">
@@ -181,7 +185,7 @@ const REACH_ROWS: { key: PageMetric; label: string; term?: TermKey; get: (p: Fol
 ];
 
 /**
- * Both pages together, and the change: Meta's own against the 30 days before (rebuilt from each page's change) when the
+ * Both pages together, and the change: Meta's own against the same number of days before (rebuilt from each page's change) when the
  * report has it, else day for day against the month before that the dashboard kept.
  */
 function combined(pages: FollowerPage[], row: (typeof REACH_ROWS)[number], prev: ReturnType<typeof prevMonthOf>) {
@@ -221,9 +225,7 @@ export function ReachSection({ f, short, colors }: { f: FollowerCampaign; short:
             label={r.label}
             term={r.term}
             value={compact(r.total!.now)}
-            delta={
-              r.total!.change !== null ? <Delta value={r.total!.change} vs={r.total!.basis === 'meta' ? 'the month before' : `${prev?.name}, per day`} /> : undefined
-            }
+            delta={r.total!.change !== null ? <Delta value={r.total!.change} vs={r.total!.basis === 'meta' ? metaVs(f) : `${prev?.name}, per day`} /> : undefined}
             note={pages
               .filter((p) => r.get(p) != null)
               .map((p) => `${PLATFORM_LABEL[p.platform]} ${compact(r.get(p))}`)
@@ -239,8 +241,8 @@ export function ReachSection({ f, short, colors }: { f: FollowerCampaign; short:
       )}
       {hasChange && (
         <p className="mt-3 text-xs text-muted">
-          Changes are Meta's own, against the 30 days before. Those days already had {f.previous ? `the ${f.previous.label}` : 'some ads'} running, so the jump from no
-          ads at all is even bigger.
+          Changes are Meta's own, against {metaVs(f)}. Those days already had {f.previous ? `the ${f.previous.label}` : 'some ads'} running, so the jump from no ads at
+          all is even bigger.
         </p>
       )}
     </Section>
@@ -324,7 +326,7 @@ export function ContentSection({ f, colors, short }: { f: FollowerCampaign; colo
               key={`${p.platform}-watch`}
               label="Time spent watching the videos"
               value={`${Math.floor(p.watchMinutes / 60)}h ${p.watchMinutes % 60}m`}
-              delta={p.change?.watchMinutes !== undefined ? <Delta value={p.change.watchMinutes} vs="the month before" /> : undefined}
+              delta={p.change?.watchMinutes !== undefined ? <Delta value={p.change.watchMinutes} vs={metaVs(f)} /> : undefined}
               note={PLATFORM_LABEL[p.platform]}
             />
           ) : null,
@@ -335,7 +337,7 @@ export function ContentSection({ f, colors, short }: { f: FollowerCampaign; colo
               key={`${p.platform}-3s`}
               label="Video views of 3 seconds or more"
               value={compact(p.threeSecondViews)}
-              delta={p.change?.threeSecondViews !== undefined ? <Delta value={p.change.threeSecondViews} vs="the month before" /> : undefined}
+              delta={p.change?.threeSecondViews !== undefined ? <Delta value={p.change.threeSecondViews} vs={metaVs(f)} /> : undefined}
               note={PLATFORM_LABEL[p.platform]}
             />
           ) : null,
@@ -639,6 +641,16 @@ function PeopleGroup({ temperature, people, admin }: { temperature: string; peop
                     <span className="font-semibold">{`PMT's answer:`}</span> {l.outcome}
                   </p>
                 )}
+                {admin && l.status && (
+                  <p className="text-xs text-ink2">
+                    <span className="font-semibold">Where it stands (only you see this):</span> {l.status}
+                  </p>
+                )}
+                {admin && l.adSource && (
+                  <p className="text-xs text-ink2">
+                    <span className="font-semibold">Came from (only you see this):</span> {l.adSource}
+                  </p>
+                )}
                 {admin && l.nextStep && (
                   <p className="text-xs text-ink2">
                     <span className="font-semibold">Next step (only you see this):</span> {l.nextStep}
@@ -670,7 +682,7 @@ function InboxCard({ f, short }: { f: FollowerCampaign; short: string }) {
             <div key={p.platform} className="contents">
               <div>
                 <dt className="text-xs text-muted">{PLATFORM_LABEL[p.platform]} response rate</dt>
-                <dd className="font-semibold">{pct(p.responseRate, 0)}</dd>
+                <dd className="font-semibold">{pct(p.responseRate, 1)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted">{PLATFORM_LABEL[p.platform]} response time</dt>

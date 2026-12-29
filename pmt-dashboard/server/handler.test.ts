@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { handle } from './handler';
 import { buildSeedState } from '../src/lib/seed';
+import { seedNovember } from '../src/lib/followers';
 import { memoryStore } from './store';
 
 function setup(env: Record<string, string> = { ADMIN_PASSWORD: 'ride-safe-2026' }) {
@@ -261,15 +262,19 @@ describe('API', () => {
     await call('/api/state', { method: 'PUT', token, body: JSON.stringify({ state: s, baseVersion: s.version }) });
     const shown = await (await call(`/api/report?t=${s.share.token}`)).json();
     expect(shown.followers.ads).toHaveLength(6);
-    // December is on screen, with November kept.
-    expect(shown.followers.start).toBe('2026-12-01');
-    expect(shown.followers.pastMonths.map((m: { start: string }) => m.start)).toEqual(['2026-11-01']);
+    // The campaign so far is on screen, with November and December each kept on its own.
+    expect([shown.followers.start, shown.followers.asOf]).toEqual(['2026-11-01', '2026-12-27']);
+    expect(shown.followers.months.map((m: { start: string }) => m.start)).toEqual(['2026-11-01', '2026-12-01']);
     expect(s.followers.notes.length).toBeGreaterThan(0);
     expect(shown.followers.notes).toBeUndefined();
-    expect(shown.followers.pastMonths[0].inbox).toBeUndefined();
-    expect(shown.followers.pastMonths[0].platformSplit).toBeUndefined();
-    expect(s.followers.leads.bySource[0].spend).toBe(119.38);
-    expect(shown.followers.leads.bySource[0]).toEqual({ source: 'ad3 - Learn2Ride the right way', leads: 11, spend: null });
+    for (const m of shown.followers.months) {
+      expect(m.inbox).toBeUndefined();
+      expect(m.platformSplit).toBeUndefined();
+      expect(m.notes).toBeUndefined();
+    }
+    const ad3 = (b: { source: string }) => b.source === 'ad3 - Learn2Ride the right way';
+    expect(s.followers.months[1].leads.bySource.find(ad3).spend).toBe(119.38);
+    expect(shown.followers.months[1].leads.bySource.find(ad3)).toEqual({ source: 'ad3 - Learn2Ride the right way', leads: 11, spend: null });
     // Inbox notes, follow-up flags and the platform breakdown are for the admin only.
     expect(s.followers.inbox).toBeTruthy();
     expect(shown.followers.inbox).toBeUndefined();
@@ -277,12 +282,39 @@ describe('API', () => {
     expect(shown.followers.platformSplit).toBeUndefined();
     expect(shown.followers.placements).toBeUndefined();
     expect(shown.followers.ageBands).toHaveLength(6);
-    const people = shown.followers.leads.people as { name: string; outcome: string; followUp?: boolean; nextStep?: string }[];
-    expect(people.some((p) => 'followUp' in p || 'nextStep' in p)).toBe(false);
-    expect(people.some((p) => /no reply|never (got a )?repl|never answered/i.test(p.outcome))).toBe(false);
-    expect(s.followers.leads.people.find((p: { name: string }) => p.name === 'Merlin R.').outcome).toBe('Never got a reply.');
-    expect(people.find((p) => p.name === 'Passport P.')?.outcome).toMatch(/Jan 16 Livermore/);
-    const nov = shown.followers.pastMonths[0].leads.people as { name: string; outcome: string }[];
+    const everyone = [shown.followers, ...shown.followers.months].flatMap((x) => x.leads.people) as Record<string, unknown>[];
+    for (const key of ['followUp', 'nextStep', 'adSource', 'status']) expect(everyone.some((p) => key in p)).toBe(false);
+    expect(everyone.some((p) => /no reply|never (got a )?repl|never answered/i.test(String(p.outcome)))).toBe(false);
+    // The admin still has it all.
+    const merlin = s.followers.months[1].leads.people.find((p: { name: string }) => p.name === 'Merlin R.');
+    expect(merlin).toMatchObject({ status: 'Never got a reply.', adSource: 'Ad: ad3 Learn2Ride', nextStep: 'REPLY: answer in Spanish with dates.' });
+    // Guide test E: PMT's view has neither the "where it stands" notes nor the next steps.
+    const text = JSON.stringify(shown);
+    expect(text).not.toContain('Never got a reply');
+    expect(text).not.toContain('Re-open with January dates');
+    // November's answers (from the older report format) are still shown, except the unanswered ones.
+    const nov = shown.followers.months[0].leads.people as { name: string; outcome: string }[];
     expect(nov.find((p) => p.name === 'Travis B.')?.outcome).toMatch(/Salinas booking link/);
+  });
+
+  it('keeps a copy of the saved follower numbers before reading them as months', async () => {
+    const { call, login, store } = setup();
+    const token = await login();
+    expect((await call('/api/backup', { token })).status).toBe(404);
+    const old = { ...buildSeedState('tok-12345678901234567890', '2026-12-01T00:00:00.000Z'), followers: seedNovember() };
+    await store.setJSON('state', old);
+    const s = await (await call('/api/state', { token })).json();
+    // Read as months, with December added next to November.
+    expect(s.followers.months.map((m: { start: string; asOf: string }) => [m.start, m.asOf])).toEqual([
+      ['2026-11-01', '2026-11-30'],
+      ['2026-12-01', '2026-12-27'],
+    ]);
+    const b = await call('/api/backup', { token });
+    expect(b.status).toBe(200);
+    expect(b.headers.get('content-disposition')).toMatch(/^attachment; filename="pmt-dashboard-backup-/);
+    const body = await b.json();
+    expect(body.followers).toEqual({ start: '2026-11-01', end: '2026-11-30' });
+    expect(body.state.followers).toEqual(old.followers);
+    expect((await call('/api/backup')).status).toBe(401);
   });
 });

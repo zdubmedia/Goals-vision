@@ -1,5 +1,5 @@
 // Reads the older one-row-per-number follower report CSV, and applies any report (see followerPack.ts for the monthly
-// files) to the campaign: in place for the same month, or as a new month that keeps the last one under pastMonths.
+// files) to one month's record (see followerMonths.ts for how the months are kept and added up).
 
 import { daysBetween, isISODate, type ISODate } from './dates';
 import { parseNumber, type Table } from './tabular';
@@ -29,7 +29,7 @@ export interface PageTotals {
   fromNonFollowers?: FollowerPage['fromNonFollowers'];
   viewsFromAds?: number | null;
   viewsOrganic?: number | null;
-  /** Meta's % change against the 30 days before (0.25 = +25%). */
+  /** Meta's % change against the same number of days before (0.25 = +25%). */
   change?: Partial<Record<PageMetric, number>>;
 }
 
@@ -52,6 +52,7 @@ export type ReportExtras = Partial<
     | 'inbox'
     | 'followerMix'
     | 'notes'
+    | 'changeDays'
   >
 >;
 
@@ -59,6 +60,8 @@ export interface ReportAd extends AdTotals {
   metaName: string;
   /** Facebook + Instagram "Follows or likes". */
   followsCredited?: number | null;
+  /** Facebook likes (Ads Manager). */
+  fbLikes?: number | null;
   status?: string;
   launched?: ISODate | null;
   lastDelivery?: ISODate | null;
@@ -213,8 +216,11 @@ export function applyFollowerReport(f: FollowerCampaign, rep: FollowerReport, ne
     const match = ads.find((a) => (a.metaName ?? '').toLowerCase() === r.metaName.toLowerCase());
     const numbers: Omit<FollowerAd, 'id' | 'name'> = {
       spend: r.spend ?? 0,
-      follows: r.followsCredited ?? r.igFollows ?? 0,
+      // Meta's "Follows or likes" only. Without it the credited follows stay as they were (Instagram follows + Facebook
+      // likes would leave out Facebook follows, so they aren't swapped in).
+      follows: r.followsCredited ?? match?.follows ?? null,
       igFollows: r.igFollows,
+      ...(r.fbLikes !== undefined ? { fbLikes: r.fbLikes } : {}),
       profileVisits: r.results ?? 0,
       views: r.impressions ?? 0,
       reach: r.reach,
@@ -298,30 +304,19 @@ function mergeDays(old: FollowerDay[], fresh: FollowerDay[]): FollowerDay[] {
   return [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** "November follower ads", for the month a campaign starts in. */
 export function monthLabel(start: ISODate): string {
   return `${MONTH_NAMES[Number(start.slice(5, 7)) - 1]} follower ads`;
 }
 
-/** Whether a report covers a later month than the one the campaign holds now. */
-export function isNewMonth(f: FollowerCampaign, rep: FollowerReport): boolean {
-  return !!rep.periodStart && rep.periodStart > f.asOf;
-}
-
-/** Applies a report: the same month updates in place; a later month starts a new one and keeps this one under pastMonths. */
-export function applyReport(f: FollowerCampaign, rep: FollowerReport, newId: () => string): FollowerCampaign {
-  return isNewMonth(f, rep) ? startNewMonth(f, rep, newId) : applyFollowerReport(f, rep, newId);
-}
-
 /**
- * A new month: this month is kept as it stands (and stays viewable), and the new one starts from its followers, ads (with
- * their pictures), text and the comparisons it has built up: follows a day before any ads, each earlier month's spend and
- * new followers, and the months shaded on the follows-per-day chart.
+ * A new month's record, started from the month before: followers carry over as the new starting point, the ads keep
+ * their names and pictures with their numbers cleared, and the month before becomes the comparison.
  */
-export function startNewMonth(f: FollowerCampaign, rep: FollowerReport, newId: () => string): FollowerCampaign {
-  const { pastMonths = [], ...prev } = f;
+export function newMonthRecord(f: FollowerCampaign, rep: FollowerReport, newId: () => string): FollowerCampaign {
+  const { pastMonths: _p, months: _m, sofar: _s, byMonth: _b, basis: _ba, savedRange: _r, ...prev } = f;
   const label = monthLabel(prev.start);
   const spend = prev.adStats?.spend ?? prev.adSpend ?? prev.ads.reduce((n, a) => n + a.spend, 0);
   const follows = prev.pages.reduce((n, p) => n + p.follows, 0);
@@ -352,7 +347,7 @@ export function startNewMonth(f: FollowerCampaign, rep: FollowerReport, newId: (
       ...(a.metaName ? { metaName: a.metaName } : {}),
       ...(a.imageKeys ? { imageKeys: a.imageKeys } : {}),
       spend: 0,
-      follows: 0,
+      follows: null,
       igFollows: null,
       profileVisits: 0,
       views: 0,
@@ -382,7 +377,6 @@ export function startNewMonth(f: FollowerCampaign, rep: FollowerReport, newId: (
     previous: { label, spend, follows },
     followerMix: prev.followerMix,
     updatedAt: prev.updatedAt,
-    pastMonths: [...pastMonths, prev].slice(-12),
   };
   return applyFollowerReport(base, rep, newId);
 }

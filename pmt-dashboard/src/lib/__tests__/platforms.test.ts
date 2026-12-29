@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bandOf, versusTypical } from '../benchmarks';
 import { seedFollowers, seedNovember, summarizeFollowers } from '../followers';
+import { monthView } from '../followerMonths';
 import { platformNumbers } from '../platforms';
 import { DEFAULT_SETTINGS } from '../seed';
 
@@ -26,7 +27,7 @@ describe('Facebook vs Instagram', () => {
 
 describe('Facebook vs Instagram in December', () => {
   it('uses Facebook likes when the report has no Facebook follows', () => {
-    const f = seedFollowers();
+    const f = monthView(seedFollowers(), 1);
     const p = platformNumbers(f, summarizeFollowers(f, DEFAULT_SETTINGS))!;
     expect(p.facebook).toMatchObject({ spend: 291.74, followers: 108, followersEstimated: false });
     expect(p.instagram).toMatchObject({ spend: 206.79, followers: 178 });

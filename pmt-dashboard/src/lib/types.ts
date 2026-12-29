@@ -196,10 +196,12 @@ export interface FollowerAd {
   /** The ad's name in Ads Manager, used to match uploaded reports. */
   metaName?: string;
   spend: number;
-  /** Follows Meta credits to the ad: Facebook + Instagram "Follows or likes" when the report has it, else Instagram follows. */
-  follows: number;
+  /** Follows Meta credits to the ad (Facebook + Instagram "Follows or likes"). Null when the report didn't have that column. */
+  follows: number | null;
   /** Instagram follows only (Ads Manager). */
   igFollows?: number | null;
+  /** Facebook likes only (Ads Manager lists likes, not Facebook follows). */
+  fbLikes?: number | null;
   status?: string;
   launched?: ISODate | null;
   lastDelivery?: ISODate | null;
@@ -242,7 +244,7 @@ export interface FollowerPage {
   watchMinutes?: number | null;
   /** Share of views / reach / interactions from people who don't follow the page (0–1). */
   fromNonFollowers?: Partial<Record<'views' | 'reach' | 'interactions', number>>;
-  /** Meta's % change against the 30 days before, by metric (0.25 = +25%). */
+  /** Meta's % change against the same number of days just before, by metric (0.25 = +25%). */
   change?: Partial<Record<PageMetric, number>>;
   /** Top follower cities, e.g. { city: 'San Jose, CA', share: 0.157 }. */
   topCities: { city: string; share: number }[];
@@ -284,6 +286,17 @@ export interface AdStats {
 }
 
 /** One row of an Ads Manager breakdown (placement, platform, age, gender). */
+export interface MonthReach {
+  start: ISODate;
+  end: ISODate;
+  /** People the ads reached that month, and how often each saw them. */
+  reach: number | null;
+  frequency: number | null;
+  /** People who saw each page's posts and ads that month. */
+  pages: Partial<Record<Platform, number | null>>;
+  /** Follows Meta credited to the ads that month ("Follows or likes"), when the report had it. */
+  followsCredited: number | null;
+}
 export interface AdBreakdownRow {
   label: string;
   spend: number;
@@ -306,6 +319,8 @@ export interface AdBreakdownRow {
 /** A stretch of the campaign (e.g. before and after new images launched). */
 export interface AdPhase {
   label: string;
+  /** The stretch's first day, when the label names it ("Nov 18 - Dec 27" → 2026-11-18). */
+  start?: ISODate | null;
   days: number | null;
   spend: number | null;
   visits: number | null;
@@ -352,6 +367,10 @@ export interface Lead {
   interest: string;
   asked: string;
   outcome: string;
+  /** Which ad or post brought them. Only the admin sees this. */
+  adSource?: string;
+  /** Where the conversation stands. Only the admin sees this. */
+  status?: string;
   /** Still waiting on PMT. Only the admin sees this. */
   followUp?: boolean;
   /** What PMT should do next. Only the admin sees this. */
@@ -434,7 +453,22 @@ export interface FollowerCampaign {
   followerMix?: Partial<Record<Platform, { men: number | null; us: number | null }>>;
   /** Findings from the report itself ("V2 is tiring", …). Only the admin sees these. */
   notes?: { topic: string; finding: string; action: string }[];
-  /** Earlier months, newest last, as they stood when the next month's report came in. */
+  /** How many days Meta's % changes compare against (a 57-day report compares with the 57 days before). */
+  changeDays?: number | null;
+  /**
+   * Each month's report on its own, oldest first. The numbers above are the campaign so far: the latest campaign-so-far
+   * report when it reaches the newest month, else the months added up (without reach, which can't be added).
+   */
+  months?: FollowerCampaign[];
+  /** The latest report that starts on the campaign's first day and runs past one month. */
+  sofar?: FollowerCampaign | null;
+  /** Where the campaign-so-far numbers came from. */
+  basis?: 'sofar' | 'months' | 'month';
+  /** Reach and frequency month by month, when the months were added up (people reached can't be added across months). */
+  byMonth?: MonthReach[];
+  /** Set when the saved follower numbers weren't Nov 1–30 when the months came in: they were left as they were. */
+  savedRange?: { start: ISODate; end: ISODate } | null;
+  /** Older saved data only: earlier months, before each month became its own record. */
   pastMonths?: FollowerCampaign[];
   /** Basic + Intermediate + ARC Level 1, for "a rider who keeps training" in the value table. */
   ladderPrice: number;

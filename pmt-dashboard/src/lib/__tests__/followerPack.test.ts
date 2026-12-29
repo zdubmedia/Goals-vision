@@ -68,7 +68,7 @@ describe('reading the follower data pack', () => {
   it('says plainly when only pictures and PDFs were given', async () => {
     const r = await readFollowerFiles([{ name: 'report.pdf', bytes: strToU8('%PDF') }]);
     expect(r.report).toBeNull();
-    expect(r.errors.join(' ')).toMatch(/PDFs and pictures can’t be read/);
+    expect(r.errors.join(' ')).toMatch(/PDFs, pictures and written summaries can’t be read/);
   });
 
   it('still reads the one-file CSV from the guide', async () => {
@@ -274,23 +274,24 @@ describe('reading the December month report (JSON, CSV zip, long CSVs)', () => {
     const rep = r.report!;
     expect(rep).toMatchObject({ periodStart: '2026-12-01', periodEnd: '2026-12-27', campaign: "NTC - PMT follower ads Nov'26" });
     expect(rep.totals).toEqual({ spend: 498.53, reach: 49635, impressions: 94282, igFollows: 187, results: 2823 });
-    expect(rep.ads.map((a) => [a.metaName, a.spend, a.followsCredited, a.status])).toEqual([
-      ['Learn right way V2 staging hi', 370.04, 229, 'Active'],
-      ['ad3 - Learn2Ride the right way', 119.38, 54, 'Active'],
-      ['ad4 - parents under21', 9.11, 3, 'Off'],
-      ['ad1 - Been off the Bike 4 years?', 0, 0, 'Off'],
-      ['Learn right way V3 white helmet', 0, 0, 'Off'],
-      ['ad 2 - dreading DMV test', 0, 0, 'Off'],
+    // No "Follows or likes" column in December: Instagram follows and Facebook likes stay separate, and "Off" means Paused.
+    expect(rep.ads.map((a) => [a.metaName, a.spend, a.followsCredited, a.igFollows, a.fbLikes, a.status])).toEqual([
+      ['Learn right way V2 staging hi', 370.04, null, 167, 62, 'Active'],
+      ['ad3 - Learn2Ride the right way', 119.38, null, 18, 36, 'Active'],
+      ['ad4 - parents under21', 9.11, null, 2, 1, 'Paused'],
+      ['ad1 - Been off the Bike 4 years?', 0, null, null, null, 'Paused'],
+      ['Learn right way V3 white helmet', 0, null, null, null, 'Paused'],
+      ['ad 2 - dreading DMV test', 0, null, null, null, 'Paused'],
     ]);
     // Meta's daily follows are before unfollows: 183 + 209 new, 378 net.
     expect(rep.pages.facebook).toMatchObject({ newFollows: 183, unfollows: 4, visits: 3981, views: 95650, reach: 51151, viewsOrganic: 24783, conversations: 7 });
-    expect(rep.pages.instagram).toMatchObject({ newFollows: 209, unfollows: 10, visits: 1011, views: 35829, reach: 17600, viewsOrganic: 13516 });
+    expect(rep.pages.instagram).toMatchObject({ newFollows: 209, unfollows: 10, visits: 1011, views: 32210, reach: 17600, viewsOrganic: 13516 });
     expect(rep.followers).toEqual({ facebook: { total: 1034, date: '2026-12-27' }, instagram: { total: 906, date: '2026-12-27' } });
     expect(rep.startFollowers).toEqual({ facebook: 855, instagram: 707 });
     expect(rep.daily).toHaveLength(27);
     const x = rep.extra!;
     expect(x.adStats).toMatchObject({
-      followsCredited: 286,
+      followsCredited: null,
       igFollows: 187,
       fbLikes: 99,
       fbFollows: null,

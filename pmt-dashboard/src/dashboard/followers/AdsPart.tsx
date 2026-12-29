@@ -6,8 +6,10 @@ import { fileUrl } from '../../api';
 import { fmtDate, fmtRange, type ISODate } from '../../lib/dates';
 import type { summarizeFollowers } from '../../lib/followers';
 import { monthLabel } from '../../lib/followerReport';
+import { labelStart } from '../../lib/phases';
+import { monthName } from '../../lib/followerMonths';
 import { compact, int, money, pct } from '../../lib/format';
-import type { AdBreakdownRow, AdPhase, FollowerAd, FollowerCampaign } from '../../lib/types';
+import type { AdBreakdownRow, AdPhase, FollowerAd, FollowerCampaign, MonthReach } from '../../lib/types';
 import { Carousel } from '../../ui/Carousel';
 import { Icon } from '../../ui/Icon';
 import { Badge, Card, cx, InfoTip, Modal, Section } from '../../ui/ui';
@@ -35,10 +37,47 @@ export function monthTitle(f: FollowerCampaign): string | null {
   return `${MONTHS[Number(f.start.slice(5, 7)) - 1]} ${Number(f.start.slice(8))}–${Number(f.asOf.slice(8))}`;
 }
 
-/** The day a phase starts, from its label ("Nov 18-30 (…)") and the campaign's month. */
+/** The day a phase starts: from the report, else from its label ("Nov 18-30 (…)"). */
 function phaseStart(ph: AdPhase, f: FollowerCampaign): ISODate | null {
-  const d = /(\d{1,2})/.exec(ph.label.replace(/^[^\d]*/, ''))?.[1];
-  return d ? `${f.start.slice(0, 8)}${d.padStart(2, '0')}` : null;
+  return ph.start ?? labelStart(ph.label, f.start);
+}
+
+/** "Follower ads" for the campaign as a whole, else "December follower ads". */
+export function periodLabel(f: FollowerCampaign): string {
+  return f.basis === 'sofar' || f.basis === 'months' ? 'Follower ads' : monthLabel(f.start);
+}
+
+/** Each month's number, for what can't be added across months (the same person can be reached in both). */
+export function byMonthText(f: FollowerCampaign, get: (m: MonthReach) => number | null, show: (n: number) => string): string | null {
+  if (f.basis !== 'months' || !f.byMonth?.length) return null;
+  return f.byMonth
+    .map(
+      (m) =>
+        `${monthName(m.start)} ${(() => {
+          const v = get(m);
+          return v === null ? 'not in the report' : show(v);
+        })()}`,
+    )
+    .join(' · ');
+}
+
+/**
+ * What each ad's follows are counted by: Meta's "Follows or likes" when the report had it. Without it, Instagram
+ * follows (and Facebook likes), named as such: they leave out Facebook follows, so they're never called follows credited.
+ */
+function followMeasure(ads: FollowerAd[]): { of: (a: FollowerAd) => number; title: string; note: string; credited: boolean } | null {
+  if (ads.every((a) => a.follows !== null && a.follows !== undefined))
+    return { of: (a) => a.follows ?? 0, title: 'Followers straight from each ad', note: 'Facebook and Instagram follows Meta credits to each ad.', credited: true };
+  if (ads.every((a) => a.igFollows != null && a.fbLikes != null))
+    return {
+      of: (a) => (a.igFollows ?? 0) + (a.fbLikes ?? 0),
+      title: 'Instagram follows and Facebook likes from each ad',
+      note: 'Meta’s “Follows or likes” wasn’t in this report, so this counts Instagram follows and Facebook likes (Facebook follows aren’t listed per ad).',
+      credited: false,
+    };
+  if (ads.every((a) => a.igFollows != null))
+    return { of: (a) => a.igFollows ?? 0, title: 'Instagram follows from each ad', note: 'Instagram follows Meta ties to each ad.', credited: false };
+  return null;
 }
 
 /** The name PMT sees for an ad, from its Ads Manager name. */
@@ -65,6 +104,7 @@ export function Overview({
 }) {
   const month = monthTitle(f);
   const [all, setAll] = useState(false);
+  const reachByMonth = f.basis === 'months' && !!f.byMonth?.length;
   const perDollar = s.costPerFollower ? 1 / s.costPerFollower : null;
   return (
     <Section
@@ -102,12 +142,25 @@ export function Overview({
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat label="Spent on follower ads" term="spend" value={money(s.spend)} note={`${money(s.spend / s.days)} a day`} />
-        <Stat
-          label="People who saw the ads"
-          term="reach"
-          value={s.adReach !== null ? compact(s.adReach) : compact(s.adViews)}
-          note={s.adReach !== null ? `${compact(s.adViews)} ad views${s.frequency ? `, about ${s.frequency.toFixed(1)} per person` : ''}` : 'Times the ads were seen'}
-        />
+        {reachByMonth ? (
+          <Stat
+            label="People who saw the ads"
+            term="reach"
+            value={f.byMonth!.map((m) => (m.reach === null ? '—' : compact(m.reach))).join(' · ')}
+            note={`${f.byMonth!.map((m) => monthName(m.start)).join(' · ')}, each month on its own (the same person can see the ads in both months, so they aren't added up). ${compact(s.adViews)} ad views in all.`}
+          />
+        ) : (
+          <Stat
+            label={s.adReach !== null ? 'People who saw the ads' : 'Times the ads were seen'}
+            term={s.adReach !== null ? 'reach' : 'impressions'}
+            value={s.adReach !== null ? compact(s.adReach) : compact(s.adViews)}
+            note={
+              s.adReach !== null
+                ? `${compact(s.adViews)} ad views${s.frequency ? `, about ${s.frequency.toFixed(1)} per person` : ''}`
+                : 'People reached isn’t in this report'
+            }
+          />
+        )}
         <Stat
           label="Visits to the pages"
           term="adVisits"
@@ -171,7 +224,7 @@ export function Overview({
           <Icon name="chevron" className={cx('h-4 w-4 transition-transform duration-200 ease-out', !all && '-rotate-90')} />
           {all ? 'Hide' : 'See'} every ad number
         </button>
-        {all && <AllNumbers s={s} />}
+        {all && <AllNumbers f={f} s={s} />}
       </div>
     </Section>
   );
@@ -286,7 +339,7 @@ function CompareCard({ s, short }: { s: Summary; short: string }) {
 /** November next to the stretches before it: follows a day, spend and cost per new follower. */
 function ThenAndNow({ f, s, colors }: { f: FollowerCampaign; s: Summary; colors: Colors }) {
   // Earlier stretches (before any ads, earlier months), then this month, worked out now if the report didn't list it.
-  const current = monthLabel(f.start);
+  const current = periodLabel(f);
   const base = f.pace ?? [];
   const pace = base.some((p) => p.label === current) ? base : [...base, { label: current, perDay: Math.round((s.newFollows / s.days) * 10) / 10 }];
   if (pace.length < 2) return null;
@@ -351,17 +404,34 @@ function ThenAndNow({ f, s, colors }: { f: FollowerCampaign; s: Summary; colors:
   );
 }
 
-function AllNumbers({ s }: { s: Summary }) {
-  const n = (v: number | null, f: (x: number) => string) => (v === null ? '—' : f(v));
+function AllNumbers({ f, s }: { f: FollowerCampaign; s: Summary }) {
+  const n = (v: number | null, show: (x: number) => string) => (v === null ? '—' : show(v));
+  const reachMonths = byMonthText(f, (m) => m.reach, int);
+  const freqMonths = byMonthText(
+    f,
+    (m) => m.frequency,
+    (x) => x.toFixed(2),
+  );
+  const creditedMonths = byMonthText(f, (m) => m.followsCredited, int);
   return (
     <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
       <Card>
         <p className="text-sm font-semibold">Who saw the ads</p>
         <dl className="mt-1">
           <Fact label="Spent" term="spend" value={money(s.spend)} />
-          <Fact label="People reached" term="reach" value={n(s.adReach, int)} />
+          <Fact
+            label="People reached"
+            term="reach"
+            value={reachMonths && s.adReach === null ? 'By month' : n(s.adReach, int)}
+            note={s.adReach === null ? (reachMonths ?? undefined) : undefined}
+          />
           <Fact label="Ad views (impressions)" term="impressions" value={int(s.adViews)} />
-          <Fact label="Times seen per person" term="frequency" value={n(s.frequency, (x) => x.toFixed(2))} />
+          <Fact
+            label="Times seen per person"
+            term="frequency"
+            value={freqMonths && s.frequency === null ? 'By month' : n(s.frequency, (x) => x.toFixed(2))}
+            note={s.frequency === null ? (freqMonths ?? undefined) : undefined}
+          />
           <Fact label="Cost per 1,000 views" term="cpm" value={n(s.cpm, (x) => money(x))} />
         </dl>
       </Card>
@@ -385,18 +455,34 @@ function AllNumbers({ s }: { s: Summary }) {
           <Fact label="Likes, comments, shares and clicks on the ads" term="postEngagements" value={n(s.engagements, int)} />
           <Fact label="New followers" term="newFollowers" value={int(s.newFollows)} />
           <Fact label="Cost per new follower" term="costPerFollower" value={n(s.costPerFollower, (x) => money(x))} />
-          {s.adFollows > 0 && (
+          {s.adFollows !== null ? (
+            s.adFollows > 0 && (
+              <Fact
+                label="Followed straight from a tap on an ad"
+                term="adFollows"
+                value={int(s.adFollows)}
+                note={
+                  s.igFollows !== null && s.fbFollows !== null
+                    ? `Instagram ${int(s.igFollows)} · Facebook ${int(s.fbFollows)}`
+                    : s.igFollows !== null && s.fbLikes !== null
+                      ? `Instagram follows ${int(s.igFollows)} · Facebook likes ${int(s.fbLikes)} (Ads Manager doesn't list Facebook follows)`
+                      : undefined
+                }
+              />
+            )
+          ) : (
             <Fact
               label="Followed straight from a tap on an ad"
               term="adFollows"
-              value={int(s.adFollows)}
-              note={
-                s.igFollows !== null && s.fbFollows !== null
-                  ? `Instagram ${int(s.igFollows)} · Facebook ${int(s.fbFollows)}`
-                  : s.igFollows !== null && s.fbLikes !== null
-                    ? `Instagram follows ${int(s.igFollows)} · Facebook likes ${int(s.fbLikes)} (Ads Manager doesn't list Facebook follows)`
-                    : undefined
-              }
+              value={creditedMonths ? 'By month' : 'Not in this report'}
+              note={[
+                creditedMonths,
+                s.igFollows !== null ? `Instagram follows ${int(s.igFollows)}` : null,
+                s.fbLikes !== null ? `Facebook likes ${int(s.fbLikes)}` : null,
+                creditedMonths ? null : 'Meta’s “Follows or likes” wasn’t in the files',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             />
           )}
         </dl>
@@ -415,43 +501,36 @@ export function AdsSection({ f, colors, access }: { f: FollowerCampaign; colors:
   const off = f.ads.length - ads.length;
   if (!ads.length) return null;
   const totalSpend = ads.reduce((n, a) => n + a.spend, 0) || 1;
-  const byFollows = [...ads].sort((a, b) => b.follows - a.follows);
+  const measure = followMeasure(ads);
+  const byFollows = measure ? [...ads].sort((a, b) => measure.of(b) - measure.of(a)) : [];
   const slides = (a: FollowerAd) =>
     (a.imageKeys ?? []).flatMap((k, i) => {
       const src = fileUrl(k, access);
       return src ? [{ src, alt: `${a.name}, image ${i + 1}` }] : [];
     });
-  const credited = ads.some((a) => a.igFollows != null && a.follows !== a.igFollows);
 
   return (
     <Section
       id="f-ads"
       title="The ads"
-      subtitle={`${ads.length} ads ran${off ? ` (${off} older ${off === 1 ? 'ad was' : 'ads were'} off all month)` : ''}. Meta moves the budget toward the ads that work, and the ones that didn't were paused.`}
+      subtitle={`${ads.length} ads ran${off ? ` (${off} older ${off === 1 ? 'ad was' : 'ads were'} off ${monthTitle(f) ? 'all month' : 'the whole time'})` : ''}. Meta moves the budget toward the ads that work, and the ones that didn't were paused.`}
     >
-      <Card>
-        <p className="text-sm font-semibold text-ink2">Followers straight from each ad</p>
-        <div className="mt-3">
-          <RankBars
-            label="Followers straight from each ad"
-            color={colors.accent}
-            rows={byFollows.map((a) => ({
-              label: a.name,
-              value: a.follows,
-              shown: int(a.follows),
-              sub: `${money(a.spend)} · ${a.follows ? `${money(a.spend / a.follows)} per follow` : 'no follows'}`,
-            }))}
-          />
-        </div>
-        <p className="mt-3 text-xs text-muted">
-          {!credited
-            ? 'Instagram follows Meta ties to each ad.'
-            : f.adStats?.fbFollows === null
-              ? 'Instagram follows and Facebook likes Meta ties to each ad (Ads Manager doesn’t list Facebook follows per ad).'
-              : 'Facebook and Instagram follows Meta ties to each ad.'}{' '}
-          People who follow later aren't counted, so each ad's real effect is a bit bigger.
-        </p>
-      </Card>
+      {measure && (
+        <Card>
+          <p className="text-sm font-semibold text-ink2">{measure.title}</p>
+          <div className="mt-3">
+            <RankBars
+              label={measure.title}
+              color={colors.accent}
+              rows={byFollows.map((a) => {
+                const n = measure.of(a);
+                return { label: a.name, value: n, shown: int(n), sub: `${money(a.spend)} · ${n ? `${money(a.spend / n)} each` : 'none yet'}` };
+              })}
+            />
+          </div>
+          <p className="mt-3 text-xs text-muted">{measure.note} People who follow later aren't counted, so each ad's real effect is a bit bigger.</p>
+        </Card>
+      )}
 
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
         {ads.map((a) => {
@@ -506,16 +585,29 @@ export function AdsSection({ f, colors, access }: { f: FollowerCampaign; colors:
                       {a.linkClicks != null ? int(a.linkClicks) : '—'} {ctr !== null && <span className="font-normal text-muted">({pct(ctr, 1)} CTR)</span>}
                     </dd>
                   </div>
-                  <div>
-                    <dt className="text-xs text-muted">Follows</dt>
-                    <dd className="font-semibold">
-                      {int(a.follows)} {a.follows ? <span className="font-normal text-muted">({money(a.spend / a.follows)} each)</span> : null}
-                    </dd>
-                  </div>
+                  {(() => {
+                    const n = measure ? measure.of(a) : null;
+                    const label = !measure
+                      ? 'Follows'
+                      : measure.credited
+                        ? 'Follows'
+                        : measure.title.startsWith('Instagram follows and')
+                          ? 'IG follows + FB likes'
+                          : 'Instagram follows';
+                    return (
+                      <div>
+                        <dt className="text-xs text-muted">{label}</dt>
+                        <dd className="font-semibold">
+                          {n === null ? '—' : int(n)} {n ? <span className="font-normal text-muted">({money(a.spend / n)} each)</span> : null}
+                        </dd>
+                      </div>
+                    );
+                  })()}
                 </dl>
-                {a.profileVisits > 0 && (
+                {measure && a.profileVisits > 0 && (
                   <p className="mt-2 text-xs text-ink2">
-                    <strong className="font-semibold text-ink">{((a.follows / a.profileVisits) * 100).toFixed(1)}</strong> follows for every 100 visits
+                    <strong className="font-semibold text-ink">{((measure.of(a) / a.profileVisits) * 100).toFixed(1)}</strong>{' '}
+                    {measure.credited ? 'follows' : measure.title.startsWith('Instagram follows and') ? 'follows and likes' : 'Instagram follows'} for every 100 visits
                   </p>
                 )}
               </div>

@@ -67,6 +67,8 @@ export const api = {
     return call<{ key: string }>('/api/files', { method: 'POST', body: file, headers: { 'content-type': type } });
   },
   deleteFile: (key: string) => call<{ ok: boolean }>(`/api/${key}`, { method: 'DELETE' }),
+  /** The saved dashboard as it was before follower months were kept separately (made once, on the first load after that update). */
+  backup: () => call<{ savedAt: string; state: AppState; followers: { start: string; end: string } | null }>('/api/backup'),
   vision: (imageKey: string) => call<VisionResult>('/api/vision', { method: 'POST', body: JSON.stringify({ imageKey }) }),
   saveArchive: (label: string, range: ArchiveMeta['range']) =>
     call<{ meta: ArchiveMeta; version: number }>('/api/archive', { method: 'POST', body: JSON.stringify({ label, range }) }),

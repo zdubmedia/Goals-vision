@@ -675,6 +675,7 @@ export const NOV_30_FILES: FollowerReport = {
       spend: 503.72,
       follows: 84,
     },
+    changeDays: 30,
     beforeAds: {
       date: null,
       instagram: 398,
@@ -1131,6 +1132,7 @@ export const NOV_30_FILES: FollowerReport = {
     phases: [
       {
         label: 'Nov 1-17 (original 4 ads)',
+        start: '2026-11-01',
         days: 17,
         spend: 285.28,
         visits: 1827,
@@ -1168,6 +1170,7 @@ export const NOV_30_FILES: FollowerReport = {
       },
       {
         label: 'Nov 18-30 (all creatives live)',
+        start: '2026-11-18',
         days: 13,
         spend: 240.22,
         visits: 1284,

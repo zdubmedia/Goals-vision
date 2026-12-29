@@ -1,7 +1,8 @@
 // The follower campaign: its starting numbers and the totals the dashboard shows.
 
 import { daysBetween, type ISODate } from './dates';
-import { applyFollowerReport, friendlyAdName, startNewMonth, type PageTotals } from './followerReport';
+import { refresh, recordOf } from './followerMonths';
+import { applyFollowerReport, friendlyAdName, newMonthRecord, type PageTotals } from './followerReport';
 import { NOV_11_REPORT } from './seed/followerReportNov11';
 import { NOV_18_REPORT } from './seed/followerReportNov18';
 import { NOV_30_REPORT } from './seed/followerReportNov30';
@@ -16,7 +17,8 @@ export const BOOKING_RATES = [0.005, 0.01, 0.02];
 export interface FollowerSummary {
   days: number;
   spend: number;
-  adFollows: number;
+  /** Follows Meta credits to the ads ("Follows or likes"); null when the report didn't have it. */
+  adFollows: number | null;
   adViews: number;
   /** People the ads reached (Meta's campaign total). */
   adReach: number | null;
@@ -72,7 +74,8 @@ export function summarizeFollowers(f: FollowerCampaign, settings: Settings): Fol
   const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
   const st = f.adStats ?? null;
   const spend = st?.spend ?? f.adSpend ?? sum(f.ads.map((a) => a.spend));
-  const adFollows = st?.followsCredited ?? sum(f.ads.map((a) => a.follows));
+  const adFollowsList = f.ads.filter((a) => a.spend > 0).map((a) => a.follows);
+  const adFollows = st ? (st.followsCredited ?? null) : adFollowsList.length && adFollowsList.every((x) => x !== null) ? sum(adFollowsList as number[]) : null;
   const newFollows = sum(f.pages.map((p) => p.follows));
   const startTotal = sum(f.pages.map((p) => p.startFollowers));
   const nowTotal = sum(f.pages.map((p) => p.nowFollowers));
@@ -126,7 +129,7 @@ export function summarizeFollowers(f: FollowerCampaign, settings: Settings): Fol
     fbFollows: st?.fbFollows !== undefined ? st.fbFollows : st?.followsCredited != null && st.igFollows != null ? st.followsCredited - st.igFollows : null,
     igProfileVisits: st?.igProfileVisits ?? null,
     fbPageVisits: st?.fbPageVisits ?? (st?.visits != null && st.igProfileVisits != null ? st.visits - st.igProfileVisits : null),
-    creditedShare: st?.followsCredited != null && newFollows ? st.followsCredited / newFollows : null,
+    creditedShare: adFollows !== null && newFollows ? adFollows / newFollows : null,
     previous: prev ? { ...prev, timesBetter: costPerFollower ? prev.costPerFollower / costPerFollower : null } : null,
     sinceBeforeAds: beforeTotal ? { total: beforeTotal, growth: nowTotal / beforeTotal - 1 } : null,
   };
@@ -186,10 +189,13 @@ const META_NAMES: Record<string, string> = {
   'fad-4': 'ad4 - parents under21',
 };
 
-/** The campaign as it starts out: the first numbers with each later report applied (December, with November kept). */
+/** The campaign as it starts out: November and December, each its own month, and the two added up. */
 export function seedFollowers(): FollowerCampaign {
   return upgradeFollowers(firstSeedFollowers());
 }
+
+/** The first day and last day the saved November record must cover before December is added next to it. */
+export const NOVEMBER = { start: '2026-11-01', end: '2026-11-30' } as const;
 
 /** November as it stood before December's report came in. */
 export function seedNovember(): FollowerCampaign {
@@ -198,9 +204,33 @@ export function seedNovember(): FollowerCampaign {
 
 /**
  * Fills in what older saved campaigns lack, and brings never-edited starting numbers up to the latest report that came
- * with the dashboard. A saved November moves on to December, and November is kept under pastMonths.
+ * with the dashboard. A campaign saved as one record becomes its months: the saved November stays the November record,
+ * and December's report (which came with the dashboard) is added as its own month, but only when the saved dates are
+ * Nov 1–30. Otherwise nothing is changed and savedRange says what was found.
  */
 export function upgradeFollowers(f: FollowerCampaign, opts: { through?: 'november' } = {}): FollowerCampaign {
+  if (f.months?.length || f.sofar) {
+    const top = { ...f, ...textUpdates(f) };
+    return refresh(JSON.stringify(top.questions) === JSON.stringify(FIRST_SEED_QUESTIONS) ? { ...top, questions: SEED_QUESTIONS } : top);
+  }
+  const { pastMonths, ...cur } = f;
+  const one = upgradeRecord(cur);
+  if (opts.through === 'november') return one;
+  // Saved after the December update of the dashboard: December on top, November under pastMonths.
+  const records = [...(pastMonths ?? []).map((m) => upgradeRecord(m)), one];
+  const first = records[0];
+  if (first.start !== NOVEMBER.start || first.asOf !== NOVEMBER.end)
+    return { ...one, ...(pastMonths ? { pastMonths } : {}), savedRange: { start: first.start, end: first.asOf } };
+  let n = 0;
+  const newId = () => `fad-dec-${++n}`;
+  if (!records.some((r) => r.start === DEC_27_REPORT.periodStart))
+    records.push({ ...newMonthRecord(records[records.length - 1], DEC_27_REPORT, newId), updatedAt: DEC_27_TIME });
+  const settings = { ...one, ...textUpdates(one) };
+  return refresh({ ...settings, nextHtml: settings.nextHtml === NEXT ? DEC_NEXT : settings.nextHtml, months: records.map(recordOf), sofar: null });
+}
+
+/** One saved record brought up to date: the November reports that came with the dashboard, and repairs of older saves. */
+function upgradeRecord(f: FollowerCampaign): FollowerCampaign {
   let next: FollowerCampaign = { ...f, ads: f.ads.map((a) => (a.metaName || !META_NAMES[a.id] ? a : { ...a, metaName: META_NAMES[a.id] })) };
   // Reports that came in with an update of the dashboard itself, applied in order while nobody has saved over them.
   let n = 0;
@@ -222,9 +252,6 @@ export function upgradeFollowers(f: FollowerCampaign, opts: { through?: 'novembe
   // November's Facebook follows (229) came from the Ads Manager screen; later months only have Facebook likes.
   if (next.start === NOV_30_REPORT.periodStart && next.adStats && next.adStats.fbFollows === undefined && next.adStats.followsCredited === 419)
     next = { ...next, adStats: { ...next.adStats, fbFollows: 229 } };
-  // December's report came with the dashboard: a November still on screen moves on to it.
-  if (opts.through !== 'november' && next.start === NOV_30_REPORT.periodStart)
-    next = { ...startNewMonth({ ...next, ...textUpdates(next) }, DEC_27_REPORT, newId), updatedAt: DEC_27_TIME };
   if (next.start === DEC_27_REPORT.periodStart && next.nextHtml === NEXT) next = { ...next, nextHtml: DEC_NEXT };
   // Newer wording replaces the first text, unless it was already edited.
   next = { ...next, ...textUpdates(next) };

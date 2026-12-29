@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { applyFollowerReport, applyReport, friendlyAdName, parseFollowerReport } from '../followerReport';
+import { applyFollowerReport, friendlyAdName, parseFollowerReport } from '../followerReport';
+import { addReport, monthsOf, monthView } from '../followerMonths';
 import { seedFollowers, seedNovember, summarizeFollowers, upgradeFollowers } from '../followers';
 import { DEFAULT_SETTINGS } from '../seed';
 import { tableFromCsv } from '../tabular';
@@ -162,31 +163,65 @@ describe('follower campaign', () => {
   });
 });
 
-describe('a new month', () => {
+describe('months kept on their own', () => {
   const f = seedFollowers();
   const s = summarizeFollowers(f, DEFAULT_SETTINGS);
+  const dec = monthView(f, 1);
 
-  it('moves on to December and keeps November', () => {
-    expect([f.start, f.asOf]).toEqual(['2026-12-01', '2026-12-27']);
-    expect(f.pastMonths?.map((m) => [m.start, m.asOf])).toEqual([['2026-11-01', '2026-11-30']]);
-    expect(summarizeFollowers(f.pastMonths![0], DEFAULT_SETTINGS).newFollows).toBe(507);
-    expect(s.spend).toBeCloseTo(498.53);
-    expect([s.newFollows, s.unfollows, s.netFollows]).toEqual([392, 14, 378]);
-    expect([s.startTotal, s.nowTotal]).toEqual([1562, 1940]);
-    expect(s.costPerFollower).toBeCloseTo(1.27, 2);
-    expect(s.adFollows).toBe(286);
-    expect(s.fbFollows).toBeNull();
-    expect(f.previous).toEqual({ label: 'November follower ads', spend: 525.51, follows: 507 });
-    expect(f.pace?.map((p) => [p.label, p.spend ?? null, p.follows ?? null])).toEqual([
+  it('dates each ad from the months it ran: still running in December, or stopped in November', () => {
+    const ran = Object.fromEntries(f.ads.map((a) => [a.id, [a.launched, a.lastDelivery ?? null]]));
+    expect(ran['fad-new-1']).toEqual(['2026-11-18', null]); // V2: running through December
+    expect(ran['fad-1']).toEqual(['2026-11-01', '2026-11-12']); // off all December
+  });
+  const ds = summarizeFollowers(dec, DEFAULT_SETTINGS);
+
+  it('keeps November and December as their own months and adds them up', () => {
+    expect(monthsOf(f).map((m) => [m.start, m.asOf])).toEqual([
+      ['2026-11-01', '2026-11-30'],
+      ['2026-12-01', '2026-12-27'],
+    ]);
+    expect(f.basis).toBe('months');
+    expect([f.start, f.asOf]).toEqual(['2026-11-01', '2026-12-27']);
+    expect(summarizeFollowers(monthView(f, 0), DEFAULT_SETTINGS).newFollows).toBe(507);
+    expect(s.spend).toBeCloseTo(1024.04, 2);
+    expect(s.profileVisits).toBe(5934);
+    expect(s.newFollows).toBe(507 + 392);
+    expect([s.startTotal, s.nowTotal]).toEqual([1067, 1940]);
+    // People reached is never added across months: shown month by month instead.
+    expect(s.adReach).toBeNull();
+    expect(s.frequency).toBeNull();
+    expect(f.byMonth?.map((m) => m.reach)).toEqual([43473, 49635]);
+    // December's report has no "Follows or likes", so the campaign total isn't known; November's 419 stays its own.
+    expect(s.adFollows).toBeNull();
+    expect(f.byMonth?.map((m) => m.followsCredited)).toEqual([419, null]);
+  });
+
+  it('shows December on its own, compared with November', () => {
+    expect(ds.spend).toBeCloseTo(498.53);
+    expect([ds.newFollows, ds.unfollows, ds.netFollows]).toEqual([392, 14, 378]);
+    expect([ds.startTotal, ds.nowTotal]).toEqual([1562, 1940]);
+    expect(ds.costPerFollower).toBeCloseTo(1.27, 2);
+    expect(ds.adFollows).toBeNull();
+    expect(ds.fbFollows).toBeNull();
+    expect(dec.pages.find((p) => p.platform === 'instagram')?.views).toBe(32210);
+    expect(dec.previous).toEqual({ label: 'November follower ads', spend: 525.51, follows: 507 });
+    expect(dec.pace?.map((p) => [p.label, p.spend ?? null, p.follows ?? null])).toEqual([
       ['Before any ads', null, null],
       ['October ads', 503.72, 84],
       ['November follower ads', 525.51, 507],
     ]);
-    expect(f.adPeriods?.map((p) => p.label)).toEqual(['October ad run', 'November follower ads']);
-    expect(f.history.find((h) => h.date === '2026-12-01')).toEqual({ date: '2026-12-01', instagram: 707, facebook: 855 });
+    expect(dec.adPeriods?.map((p) => p.label)).toEqual(['October ad run', 'November follower ads']);
+    expect(dec.pastMonths?.map((m) => m.start)).toEqual(['2026-11-01']);
+    expect(dec.history.find((h) => h.date === '2026-12-01')).toEqual({ date: '2026-12-01', instagram: 707, facebook: 855 });
   });
 
-  it('keeps the ads’ pictures, the text and the show/hide switch when a saved November moves on', () => {
+  it('compares the campaign so far with what came before the follower ads', () => {
+    expect(f.previous).toEqual({ label: 'October ads', spend: 503.72, follows: 84 });
+    expect(f.pace?.map((p) => p.label)).toEqual(['Before any ads', 'October ads']);
+    expect(f.adPeriods?.map((p) => p.label)).toEqual(['October ad run']);
+  });
+
+  it('keeps the ads’ pictures, the text and the show/hide switch when a saved November gets its December', () => {
     const nov = seedNovember();
     const saved: FollowerCampaign = {
       ...nov,
@@ -196,18 +231,28 @@ describe('a new month', () => {
       ads: nov.ads.map((a) => (a.id === 'fad-3' ? { ...a, imageKeys: ['img-1'] } : a)),
     };
     const up = upgradeFollowers(saved);
-    expect(up).toMatchObject({ start: '2026-12-01', enabled: true, whyHtml: '<p>My own words</p>' });
-    expect(up.ads.find((a) => a.id === 'fad-3')).toMatchObject({ imageKeys: ['img-1'], spend: 119.38 });
-    expect(up.pastMonths?.[0]).toMatchObject({ start: '2026-11-01', whyHtml: '<p>My own words</p>' });
-    expect(up.pastMonths?.[0].ads.find((a) => a.id === 'fad-3')?.spend).toBeCloseTo(306.35);
+    expect(up).toMatchObject({ start: '2026-11-01', asOf: '2026-12-27', enabled: true, whyHtml: '<p>My own words</p>' });
+    expect(up.ads.find((a) => a.id === 'fad-3')).toMatchObject({ imageKeys: ['img-1'] });
+    expect(up.ads.find((a) => a.id === 'fad-3')?.spend).toBeCloseTo(306.35 + 119.38, 2);
+    expect(monthView(up, 0).ads.find((a) => a.id === 'fad-3')).toMatchObject({ imageKeys: ['img-1'], spend: 306.35 });
+    expect(monthView(up, 1).ads.find((a) => a.id === 'fad-3')).toMatchObject({ imageKeys: ['img-1'], spend: 119.38 });
     // Loading it again changes nothing.
     expect(upgradeFollowers(up)).toEqual(up);
   });
 
-  it('updates the month in place when the same month comes in again', () => {
+  it('leaves the saved numbers alone when they are not November 1–30', () => {
+    const nov = seedNovember();
+    const odd = { ...nov, asOf: '2026-11-18', updatedAt: '2026-11-19T10:00:00.000Z' };
+    const up = upgradeFollowers(odd);
+    expect(up.months).toBeUndefined();
+    expect(up.savedRange).toEqual({ start: '2026-11-01', end: '2026-11-18' });
+    expect([up.start, up.asOf]).toEqual(['2026-11-01', '2026-11-18']);
+  });
+
+  it('replaces the month when the same month comes in again', () => {
     const { DEC_27_REPORT } = REPORTS;
-    const again = applyReport(f, DEC_27_REPORT, () => 'x');
-    expect(again.pastMonths).toHaveLength(1);
+    const again = addReport(f, DEC_27_REPORT, () => 'x');
+    expect(monthsOf(again)).toHaveLength(2);
     expect(summarizeFollowers(again, DEFAULT_SETTINGS)).toEqual(s);
   });
 });

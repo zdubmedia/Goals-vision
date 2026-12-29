@@ -16,6 +16,8 @@ export interface Deps {
 }
 
 const STATE_KEY = 'state';
+/** A copy of the saved dashboard as it was before each month got its own record (the November record lives in it). */
+export const BACKUP_KEY = 'backup/before-months';
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 const VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'];
@@ -56,6 +58,8 @@ async function loadState(store: Store): Promise<{ state: AppState; etag: string 
     cur = await store.getJSON<AppState>(STATE_KEY);
   }
   if (!cur) throw new HttpError(500, 'Could not create the starting data.');
+  // Before the follower numbers are read as separate months for the first time, keep the saved copy exactly as it was.
+  if (cur.value.followers && !cur.value.followers.months) await store.setJSON(BACKUP_KEY, { savedAt: new Date().toISOString(), state: cur.value }, { onlyIfNew: true });
   return { state: upgradeState(cur.value), etag: cur.etag };
 }
 
@@ -79,13 +83,20 @@ export function clientState(s: AppState): AppState {
 const UNANSWERED = /no reply|never (got a )?repl|never answered|not answered|unanswered/i;
 
 function clientFollowers(f: FollowerCampaign): FollowerCampaign {
-  const { inbox: _inbox, platformSplit: _split, placements: _placements, notes: _notes, pastMonths, ...rest } = f;
-  const months = pastMonths?.length ? { pastMonths: pastMonths.map(clientFollowers) } : {};
-  if (!rest.leads) return { ...rest, ...months };
-  const people = rest.leads.people.map(({ followUp: _f, nextStep: _n, ...p }) => (UNANSWERED.test(p.outcome) ? { ...p, outcome: '' } : p));
+  const { inbox: _inbox, platformSplit: _split, placements: _placements, notes: _notes, savedRange: _r, sofar: _sofar, pastMonths, months, ...rest } = f;
+  // Each month on its own goes through the same filter. (The campaign-so-far report is already the numbers on top.)
+  const extra = {
+    ...(pastMonths?.length ? { pastMonths: pastMonths.map(clientFollowers) } : {}),
+    ...(months?.length ? { months: months.map(clientFollowers) } : {}),
+  };
+  if (!rest.leads) return { ...rest, ...extra };
+  // Which ad brought each person, where the conversation stands and what's next are the admin's inbox notes.
+  const people = rest.leads.people.map(({ followUp: _f, nextStep: _n, adSource: _a, status: _s, ...p }) => (UNANSWERED.test(p.outcome) ? { ...p, outcome: '' } : p));
   // Where the leads came from, without what each ad cost.
   const bySource = rest.leads.bySource?.map(({ spend: _s, ...b }) => ({ ...b, spend: null }));
-  return { ...rest, leads: { ...rest.leads, people, ...(bySource ? { bySource } : {}) }, ...months };
+  // People who wrote after the report's cut-off are a note for the admin, not part of PMT's count.
+  const { late: _late, ...leads } = rest.leads;
+  return { ...rest, leads: { ...leads, people, ...(bySource ? { bySource } : {}) }, ...extra };
 }
 
 /** Admin view: the share token is visible; the password hash is not. */
@@ -177,6 +188,16 @@ async function route(req: Request, { store, env }: Deps): Promise<Response> {
       }
       return json({ version: next.version, updatedAt: now });
     }
+  }
+
+  if (resource === 'backup' && method === 'GET') {
+    requireAdmin();
+    const b = await store.getJSON<{ savedAt: string; state: AppState }>(BACKUP_KEY);
+    if (!b) throw new HttpError(404, 'There is no backup yet.');
+    const f = b.value.state.followers;
+    return json({ ...b.value, followers: f ? { start: f.start, end: f.asOf } : null }, 200, {
+      'content-disposition': `attachment; filename="pmt-dashboard-backup-${b.value.savedAt.slice(0, 10)}.json"`,
+    });
   }
 
   if (resource === 'share' && method === 'POST') {

@@ -3,8 +3,9 @@ import { api, fileUrl } from '../api';
 import { sanitize } from '../dashboard/sections/Insights';
 import { fmtDate, fmtRange } from '../lib/dates';
 import readXlsxFile from 'read-excel-file/browser';
-import { readFollowerFiles, type ReadResult } from '../lib/followerPack';
-import { applyReport, isNewMonth, monthLabel, type FollowerReport } from '../lib/followerReport';
+import { readFollowerFiles, type FileNote, type ReadResult } from '../lib/followerPack';
+import type { FollowerReport } from '../lib/followerReport';
+import { addReport, monthName, monthsOf, placeOf, refresh } from '../lib/followerMonths';
 import { PLATFORM_LABEL, seedFollowers } from '../lib/followers';
 import { fmtDateTime, int, money } from '../lib/format';
 import type { FollowerAd, FollowerCampaign, FollowerCount, FollowerPage } from '../lib/types';
@@ -25,13 +26,29 @@ export function FollowersPanel() {
   const short = state.settings.clientShortName;
 
   const saveAll = async () => {
-    const next: FollowerCampaign = {
-      ...f,
-      history: withCounts(f),
-      whyHtml: sanitize(f.whyHtml),
-      nextHtml: sanitize(f.nextHtml),
-      updatedAt: new Date().toISOString(),
+    const now = new Date().toISOString();
+    const words = { whyHtml: sanitize(f.whyHtml), nextHtml: sanitize(f.nextHtml) };
+    // A record edited by hand counts as updated now.
+    const stamp = (c: FollowerCampaign, before: FollowerCampaign | null | undefined): FollowerCampaign => {
+      const next = { ...c, history: withCounts(c) };
+      return JSON.stringify(next) === JSON.stringify(before) ? c : { ...next, updatedAt: now };
     };
+    const next: FollowerCampaign =
+      f.months?.length || f.sofar
+        ? {
+            ...refresh({
+              ...f,
+              ...words,
+              months: monthsOf(f).map((m) =>
+                stamp(
+                  m,
+                  saved.months?.find((x) => x.start === m.start),
+                ),
+              ),
+              sofar: f.sofar ? stamp(f.sofar, saved.sofar) : null,
+            }),
+          }
+        : { ...f, ...words, history: withCounts(f), updatedAt: now };
     if (await save((st) => ({ ...st, followers: { ...next, enabled: st.followers?.enabled ?? false } }), 'Follower numbers saved.')) setF(structuredClone(next));
   };
 
@@ -46,14 +63,59 @@ export function FollowersPanel() {
     }
   };
 
-  const updAd = (i: number, patch: Partial<FollowerAd>) => set({ ads: f.ads.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
-  const updPage = (i: number, patch: Partial<FollowerPage>) => set({ pages: f.pages.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
+  // Each month is kept on its own; the number boxes below edit one of them (or the campaign-so-far report). The words,
+  // the ads' names and pictures, and the show/hide switch belong to the whole campaign.
+  const multi = !!(f.months?.length || f.sofar);
+  const records = multi
+    ? [
+        ...monthsOf(f).map((m) => ({ label: `${monthName(m.start)} (${fmtRange({ start: m.start, end: m.asOf }, false)})`, rec: m })),
+        ...(f.sofar ? [{ label: `Campaign-so-far report (${fmtRange({ start: f.sofar.start, end: f.sofar.asOf }, false)})`, rec: f.sofar }] : []),
+      ]
+    : [];
+  const [sel, setSel] = useState(() => Math.max(0, monthsOf(f).length - 1));
+  const at = Math.min(sel, Math.max(0, records.length - 1));
+  const rec: FollowerCampaign = multi ? records[at].rec : f;
+  const isSofar = multi && !!f.sofar && at === records.length - 1;
+  /** Changes the numbers of the record being edited, then works out the campaign so far again. */
+  const setRec = (patch: Partial<FollowerCampaign>) =>
+    setF((x) => {
+      if (!(x.months?.length || x.sofar)) return { ...x, ...patch };
+      if (isSofar) return refresh({ ...x, sofar: { ...x.sofar!, ...patch } });
+      return refresh({ ...x, months: monthsOf(x).map((m, i) => (i === at ? { ...m, ...patch } : m)) });
+    });
+  /** Names and pictures: the campaign's own list of ads. */
+  const setLooks = (ads: FollowerAd[]) => setF((x) => (x.months?.length || x.sofar ? refresh({ ...x, ads }) : { ...x, ads }));
+  const updLook = (id: string, patch: Partial<FollowerAd>) => setLooks(f.ads.map((a) => (a.id === id ? { ...a, ...patch } : a)));
+  /** One ad's numbers in the record being edited (added to it if it wasn't there). */
+  const updAd = (id: string, patch: Partial<FollowerAd>) => {
+    if (!multi) return updLook(id, patch);
+    const look = f.ads.find((a) => a.id === id)!;
+    const has = rec.ads.some((a) => a.id === id);
+    setRec({
+      ads: has
+        ? rec.ads.map((a) => (a.id === id ? { ...a, ...patch } : a))
+        : [
+            ...rec.ads,
+            { id, name: look.name, ...(look.metaName ? { metaName: look.metaName } : {}), spend: 0, follows: null, profileVisits: 0, views: 0, reach: null, ...patch },
+          ],
+    });
+  };
+  const removeAd = (id: string) =>
+    setF((x) => {
+      const drop = (c: FollowerCampaign): FollowerCampaign => ({ ...c, ads: c.ads.filter((a) => a.id !== id) });
+      if (!(x.months?.length || x.sofar)) return drop(x);
+      return refresh({ ...drop(x), months: monthsOf(x).map(drop), sofar: x.sofar ? drop(x.sofar) : null });
+    });
+  const updPage = (i: number, patch: Partial<FollowerPage>) => setRec({ pages: rec.pages.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
 
-  const addImages = async (i: number, files: File[]) => {
+  const addImages = async (id: string, files: File[]) => {
     try {
       const keys: string[] = [];
       for (const file of files) keys.push((await api.uploadFile(await compressImage(file, 1600), 'image/jpeg')).key);
-      setF((x) => ({ ...x, ads: x.ads.map((a, j) => (j === i ? { ...a, imageKeys: [...(a.imageKeys ?? []), ...keys] } : a)) }));
+      setF((x) => {
+        const ads = x.ads.map((a) => (a.id === id ? { ...a, imageKeys: [...(a.imageKeys ?? []), ...keys] } : a));
+        return x.months?.length || x.sofar ? refresh({ ...x, ads }) : { ...x, ads };
+      });
       toast('Image added. Press Save when you’re done.');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Upload failed.', 'error');
@@ -63,9 +125,9 @@ export function FollowersPanel() {
   return (
     <>
       <PanelTitle title="Follower ads">
-        The numbers behind the Follower ads tab. Each month, drop all of Claude's report files below at once, check what was found, and press Save. A new month keeps the
-        last one under the Month menu.
-        You can also type numbers in by hand, and add each ad's pictures under Ads.
+        The numbers behind the Follower ads tab. Each month, drop all of Claude's report files below at once, check what was found, and press Save. Each month is kept on
+        its own, and the campaign so far adds them up (people reached is never added across months). You can also type numbers in by hand, and add each ad's pictures
+        under Ads.
       </PanelTitle>
 
       <Card className={f.enabled ? '!border-good/60' : '!border-warn/70'}>
@@ -94,6 +156,14 @@ export function FollowersPanel() {
         </div>
       </Card>
 
+      {f.savedRange && (
+        <Note tone="warn">
+          <strong className="font-semibold">The saved follower numbers weren't split into months.</strong> They cover {fmtRange(f.savedRange)}, not November 1–30, so
+          nothing was changed and December wasn't added. Ask Claude to look at it before uploading.
+        </Note>
+      )}
+      <BackupLink />
+
       <div className="sticky top-14 z-30 -mx-2 flex items-center justify-end gap-2 rounded-lg px-2 py-2 backdrop-blur">
         <span className="mr-auto text-xs text-muted">Last saved {fmtDateTime(saved.updatedAt)}</span>
         {dirty && <span className="text-sm text-ink2">Unsaved changes</span>}
@@ -113,21 +183,47 @@ export function FollowersPanel() {
 
       <ReportUpload
         f={f}
-        onApply={(next) => {
+        onApply={(next, kind) => {
           setF(next);
+          const months = monthsOf(next);
+          setSel(
+            kind === 'sofar' && next.sofar
+              ? months.length
+              : Math.max(
+                  0,
+                  months.findIndex((m) => m.start === kind),
+                ),
+          );
           toast('Numbers filled in from the report. Check them, then press Save.');
         }}
       />
+
+      {multi && (
+        <Card>
+          <Field
+            label="Numbers to edit by hand"
+            hint="The dates, spend, ad numbers and page numbers below belong to this month. Names, pictures and words are for the whole campaign."
+          >
+            <select className={inputClass} value={at} onChange={(e) => setSel(Number(e.target.value))}>
+              {records.map((r, i) => (
+                <option key={r.label} value={i}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </Card>
+      )}
 
       <Group title="Campaign">
         <Field label="Name (report title)" className="sm:col-span-2">
           <input className={inputClass} value={f.name} onChange={(e) => set({ name: e.target.value })} />
         </Field>
         <Field label="Start date">
-          <input type="date" className={inputClass} value={f.start} onChange={(e) => e.target.value && set({ start: e.target.value })} />
+          <input type="date" className={inputClass} value={rec.start} onChange={(e) => e.target.value && setRec({ start: e.target.value })} />
         </Field>
         <Field label="Numbers through" hint="The last day the numbers below cover.">
-          <input type="date" className={inputClass} value={f.asOf} onChange={(e) => e.target.value && set({ asOf: e.target.value })} />
+          <input type="date" className={inputClass} value={rec.asOf} onChange={(e) => e.target.value && setRec({ asOf: e.target.value })} />
         </Field>
         <Field label="Ranges" hint="Separate with commas." className="sm:col-span-2">
           <input
@@ -148,19 +244,19 @@ export function FollowersPanel() {
         </Field>
         <Num
           label="Campaign spend ($)"
-          value={f.adSpend ?? null}
+          value={rec.adSpend ?? null}
           step={0.01}
-          onChange={(v) => set({ adSpend: v })}
+          onChange={(v) => setRec({ adSpend: v })}
           hint="Ads Manager campaign total. Leave empty to add up the ads below."
         />
         <Num
           label="People reached by the ads"
-          value={f.adReach ?? null}
-          onChange={(v) => set({ adReach: v })}
+          value={rec.adReach ?? null}
+          onChange={(v) => setRec({ adReach: v })}
           hint="Ads Manager, campaign total (reach can't be added up across ads)."
         />
         <Field label="Followers counted on" hint="The day the “followers now” totals were read.">
-          <input type="date" className={inputClass} value={f.countedOn ?? f.asOf} onChange={(e) => e.target.value && set({ countedOn: e.target.value })} />
+          <input type="date" className={inputClass} value={rec.countedOn ?? rec.asOf} onChange={(e) => e.target.value && setRec({ countedOn: e.target.value })} />
         </Field>
       </Group>
 
@@ -170,73 +266,82 @@ export function FollowersPanel() {
           From Meta Ads Manager, each ad's totals since the start date. “Name in Ads Manager” must match exactly for uploads to find the ad.
         </p>
         <ul className="mt-3 space-y-3">
-          {f.ads.map((a, i) => (
-            <li key={a.id} className="rounded-lg border border-line p-3">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
-                <Field label="Name PMT sees" className="col-span-2 sm:col-span-3">
-                  <input className={inputClass} value={a.name} onChange={(e) => updAd(i, { name: e.target.value })} />
-                </Field>
-                <Field label="Name in Ads Manager" className="col-span-2 sm:col-span-3">
-                  <input className={inputClass} value={a.metaName ?? ''} onChange={(e) => updAd(i, { metaName: e.target.value })} />
-                </Field>
-                <Num label="Spent ($)" value={a.spend} step={0.01} onChange={(v) => updAd(i, { spend: v ?? 0 })} />
-                <Num label="Instagram follows" value={a.follows} onChange={(v) => updAd(i, { follows: v ?? 0 })} />
-                <Num label="Results (profile + Page visits)" value={a.profileVisits} onChange={(v) => updAd(i, { profileVisits: v ?? 0 })} />
-                <Num label="Impressions" value={a.views} onChange={(v) => updAd(i, { views: v ?? 0 })} />
-                <Num label="Reach" value={a.reach ?? null} onChange={(v) => updAd(i, { reach: v })} />
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {(a.imageKeys ?? []).map((k) => (
-                  <span key={k} className="relative">
-                    <img src={fileUrl(k, { kind: 'admin' }) ?? undefined} alt="" className="h-14 w-14 rounded-md object-cover" />
-                    <button
-                      type="button"
-                      aria-label="Remove image"
-                      onClick={() => updAd(i, { imageKeys: (a.imageKeys ?? []).filter((x) => x !== k) })}
-                      className="focus-ring absolute -right-1.5 -top-1.5 rounded-full bg-ink px-1.5 text-xs font-bold text-page"
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-                <label className="focus-ring inline-flex cursor-pointer items-center rounded-md border border-line px-2.5 py-1 text-xs font-semibold hover:bg-surface2">
-                  Add ad image
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="sr-only"
-                    onChange={(e) => {
-                      const list = [...(e.target.files ?? [])];
-                      e.target.value = '';
-                      if (list.length) void addImages(i, list);
-                    }}
+          {f.ads.map((look) => {
+            const a = rec.ads.find((x) => x.id === look.id) ?? { ...look, spend: 0, follows: null, igFollows: null, profileVisits: 0, views: 0, reach: null };
+            return (
+              <li key={look.id} className="rounded-lg border border-line p-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
+                  <Field label="Name PMT sees" className="col-span-2 sm:col-span-3">
+                    <input className={inputClass} value={look.name} onChange={(e) => updLook(look.id, { name: e.target.value })} />
+                  </Field>
+                  <Field label="Name in Ads Manager" className="col-span-2 sm:col-span-3">
+                    <input className={inputClass} value={look.metaName ?? ''} onChange={(e) => updLook(look.id, { metaName: e.target.value })} />
+                  </Field>
+                  <Num label="Spent ($)" value={a.spend} step={0.01} onChange={(v) => updAd(look.id, { spend: v ?? 0 })} />
+                  <Num
+                    label="Follows credited (Follows or likes)"
+                    value={a.follows}
+                    onChange={(v) => updAd(look.id, { follows: v })}
+                    hint="Empty when the report didn't have it."
                   />
-                </label>
-                <Button size="sm" icon="trash" className="ml-auto" onClick={() => set({ ads: f.ads.filter((_, j) => j !== i) })}>
-                  Remove ad
-                </Button>
-              </div>
-            </li>
-          ))}
+                  <Num label="Instagram follows" value={a.igFollows ?? null} onChange={(v) => updAd(look.id, { igFollows: v })} />
+                  <Num label="Results (profile + Page visits)" value={a.profileVisits} onChange={(v) => updAd(look.id, { profileVisits: v ?? 0 })} />
+                  <Num label="Impressions" value={a.views} onChange={(v) => updAd(look.id, { views: v ?? 0 })} />
+                  <Num label="Reach" value={a.reach ?? null} onChange={(v) => updAd(look.id, { reach: v })} />
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  {(look.imageKeys ?? []).map((k) => (
+                    <span key={k} className="relative">
+                      <img src={fileUrl(k, { kind: 'admin' }) ?? undefined} alt="" className="h-14 w-14 rounded-md object-cover" />
+                      <button
+                        type="button"
+                        aria-label="Remove image"
+                        onClick={() => updLook(look.id, { imageKeys: (look.imageKeys ?? []).filter((x) => x !== k) })}
+                        className="focus-ring absolute -right-1.5 -top-1.5 rounded-full bg-ink px-1.5 text-xs font-bold text-page"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  <label className="focus-ring inline-flex cursor-pointer items-center rounded-md border border-line px-2.5 py-1 text-xs font-semibold hover:bg-surface2">
+                    Add ad image
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      className="sr-only"
+                      onChange={(e) => {
+                        const list = [...(e.target.files ?? [])];
+                        e.target.value = '';
+                        if (list.length) void addImages(look.id, list);
+                      }}
+                    />
+                  </label>
+                  <Button size="sm" icon="trash" className="ml-auto" onClick={() => removeAd(look.id)}>
+                    Remove ad
+                  </Button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
         <Button
           icon="plus"
           className="mt-3"
-          onClick={() => set({ ads: [...f.ads, { id: newId('fad'), name: 'New ad', spend: 0, follows: 0, profileVisits: 0, views: 0 }] })}
+          onClick={() => setLooks([...f.ads, { id: newId('fad'), name: 'New ad', spend: 0, follows: null, profileVisits: 0, views: 0 }])}
         >
           Add an ad
         </Button>
       </Card>
 
-      {f.pages.map((p, i) => (
+      {rec.pages.map((p, i) => (
         <Card key={p.platform}>
           <h2 className="text-base font-semibold">{PLATFORM_LABEL[p.platform]}</h2>
           <p className="mt-1 text-sm text-ink2">
             From Business Suite Insights, with the dates set from the start date to “Numbers through”. Leave a box empty if you don't have it.
           </p>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Num label={`Followers on ${fmtDate(f.start)}`} value={p.startFollowers} onChange={(v) => updPage(i, { startFollowers: v ?? 0 })} />
+            <Num label={`Followers on ${fmtDate(rec.start)}`} value={p.startFollowers} onChange={(v) => updPage(i, { startFollowers: v ?? 0 })} />
             <Num label="Followers now (lifetime)" value={p.nowFollowers} onChange={(v) => updPage(i, { nowFollowers: v ?? 0 })} />
             <Num label="Follows" value={p.follows} onChange={(v) => updPage(i, { follows: v ?? 0 })} />
             <Num label="Unfollows" value={p.unfollows} onChange={(v) => updPage(i, { unfollows: v })} />
@@ -263,7 +368,7 @@ export function FollowersPanel() {
           Saving adds the start and “Numbers through” counts here automatically. The growth line shows on the dashboard once there are 3 dates.
         </p>
         <ul className="mt-3 divide-y divide-line text-sm">
-          {withCounts(f).map((h) => (
+          {withCounts(rec).map((h) => (
             <li key={h.date} className="flex items-center justify-between gap-3 py-1.5">
               <span>{fmtDate(h.date, true)}</span>
               <span className="tabular text-ink2">
@@ -272,8 +377,8 @@ export function FollowersPanel() {
               <Button
                 size="sm"
                 icon="trash"
-                disabled={h.date === f.start || h.date === f.asOf}
-                onClick={() => set({ history: f.history.filter((x) => x.date !== h.date) })}
+                disabled={h.date === rec.start || h.date === rec.asOf}
+                onClick={() => setRec({ history: rec.history.filter((x) => x.date !== h.date) })}
               >
                 Remove
               </Button>
@@ -343,7 +448,39 @@ function withCounts(f: FollowerCampaign): FollowerCount[] {
   return [...rows.values()].filter((h) => h.date >= f.start && h.date <= countedOn).sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
-function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: FollowerCampaign) => void }) {
+/** Downloads the dashboard as it was saved before months were kept separately. */
+function BackupLink() {
+  const { toast } = useAdmin();
+  const [busy, setBusy] = useState(false);
+  const get = async () => {
+    setBusy(true);
+    try {
+      const b = await api.backup();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(b, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pmt-dashboard-backup-${b.savedAt.slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not get the backup.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <p className="text-xs text-muted">
+      A copy of the dashboard as it was saved before each month was kept on its own (November) is stored on the server.{' '}
+      <button type="button" className="focus-ring rounded font-semibold text-accentink underline" disabled={busy} onClick={() => void get()}>
+        {busy ? 'Getting it…' : 'Download the backup'}
+      </button>
+    </p>
+  );
+}
+
+const FILE_TONE: Record<FileNote['status'], string> = { used: 'Used', same: 'Same numbers', unused: 'Not used yet', skipped: 'Skipped', error: 'Couldn’t open' };
+
+function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: FollowerCampaign, kind: 'sofar' | string) => void }) {
   const [res, setRes] = useState<ReadResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
@@ -355,7 +492,7 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
       const files = await Promise.all(list.map(async (file) => ({ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) })));
       setRes(await readFollowerFiles(files, readWorkbook));
     } catch {
-      setRes({ report: null, warnings: [], errors: ['Those files could not be opened.'], used: [], skipped: [] });
+      setRes({ report: null, warnings: [], errors: ['Those files could not be opened.'], used: [], skipped: [], files: [], missing: [] });
     } finally {
       setBusy(false);
     }
@@ -363,24 +500,16 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
   const r = res?.report ?? null;
   const ig = r?.pages.instagram;
   const fb = r?.pages.facebook;
+  const place = r ? placeOf(f, r) : null;
   const newAds = r ? r.ads.filter((a) => !f.ads.some((x) => (x.metaName ?? '').toLowerCase() === a.metaName.toLowerCase())) : [];
-  const warnings = r
-    ? [
-        ...res!.warnings,
-        ...(r.periodStart !== f.start
-          ? [
-              `The report starts ${fmtDate(r.periodStart, true)}, but the campaign starts ${fmtDate(f.start, true)}. Pull it from the campaign start so the totals cover the whole campaign.`,
-            ]
-          : []),
-      ]
-    : [];
+  const credited = r?.extra?.adStats ? r.extra.adStats.followsCredited : undefined;
 
   return (
     <Card>
       <h2 className="text-base font-semibold">Upload the report</h2>
       <p className="mt-1 max-w-3xl text-sm text-ink2">
-        Drop in everything Claude's month report gives you, all at once: the <strong>.json</strong>, the <strong>CSV .zip</strong>, the two <strong>ALL_METRICS</strong>{' '}
-        CSVs, the <strong>Excel</strong> workbook and the PDF. Any of the data files works on its own too (the JSON is the most complete); the same numbers in several
+        Drop in everything Claude's report gives you, all at once: the <strong>.json</strong>, the <strong>CSV .zip</strong>, the two <strong>ALL_METRICS</strong> CSVs,
+        the <strong>Excel</strong> workbook and the PDF, for one month or for the campaign so far. Any of the data files works on its own too; the same numbers in several
         files are only counted once, and PDFs and pictures are skipped. Nothing changes for PMT until you press Save.
       </p>
       <label
@@ -405,7 +534,7 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
         <input
           type="file"
           multiple
-          accept=".zip,.json,.csv,.xlsx,.pdf,image/*,application/zip,application/json,text/csv"
+          accept=".zip,.json,.csv,.xlsx,.pdf,.md,image/*,application/zip,application/json,text/csv"
           className="sr-only"
           disabled={busy}
           onChange={(e) => {
@@ -417,37 +546,52 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
       </label>
       <p className="mt-2 flex flex-wrap gap-3 text-sm">
         <a className="font-semibold text-accentink underline" href="/report-kit/follower-report-guide.md" download>
-          Download the monthly report guide (with the request to paste into Claude)
+          Download the report guide (what to pull each month, with the request to paste into Claude)
         </a>
       </p>
 
       {res && !r && (
-        <div className="mt-3">
+        <div className="mt-3 space-y-2">
           <Note tone="warn">
             <strong className="font-semibold">Nothing could be used.</strong> {res.errors.join(' ')}
           </Note>
+          <FileList files={res.files} />
         </div>
       )}
-      {r && res && (
+      {r && res && place && (
         <div className="mt-4 rounded-lg border border-line p-3">
           <p className="text-sm font-semibold">Found:</p>
           <ul className="mt-2 space-y-1 text-sm">
             <li>
               <strong>Dates:</strong> {fmtRange({ start: r.periodStart, end: r.periodEnd })}
             </li>
-            {isNewMonth(f, r) && (
-              <li className="rounded-md bg-accent/10 px-2 py-1">
-                <strong>A new month.</strong> {monthLabel(f.start).replace(' follower ads', '')} ({fmtRange({ start: f.start, end: f.asOf }, false)}) is kept as it is and
-                stays viewable from the Month menu on the dashboard; the ads’ pictures and your text carry over.
-              </li>
-            )}
+            <li className="rounded-md bg-accent/10 px-2 py-1">
+              {place.kind === 'sofar' ? (
+                <>
+                  <strong>Read as the campaign so far.</strong> It starts on the campaign's first day, so it's used as is for the campaign totals while it reaches the
+                  newest month. {place.replaces ? `It replaces the campaign-so-far report you uploaded before (${fmtRange(place.replaces, false)}).` : ''} Each month's
+                  own numbers stay as they are.
+                </>
+              ) : (
+                <>
+                  <strong>Read as one month: {place.label}.</strong>{' '}
+                  {place.replaces
+                    ? `It replaces the ${place.label} numbers saved before (${fmtRange(place.replaces, false)}).`
+                    : `Added as its own month; ${
+                        monthsOf(f)
+                          .map((m) => monthName(m.start))
+                          .join(' and ') || 'the saved numbers'
+                      } ${monthsOf(f).length === 1 ? 'stays' : 'stay'} as ${monthsOf(f).length === 1 ? 'it is' : 'they are'}.`}{' '}
+                  The campaign so far adds the months up, except people reached, which can't be added across months.
+                </>
+              )}
+            </li>
             {r.totals && (
               <li>
-                <strong>Follower ads:</strong> {r.ads.length} ads, {money(r.totals.spend)} spent, {int(r.totals.reach)} people reached, {int(r.totals.results)} page
-                visits,{' '}
-                {r.extra?.adStats?.followsCredited != null
-                  ? `${int(r.extra.adStats.followsCredited)} follows credited to the ads`
-                  : `${int(r.totals.igFollows)} Instagram follows`}
+                <strong>Follower ads:</strong> {r.ads.length} ads, {money(r.totals.spend)} spent,{' '}
+                {r.totals.reach !== null ? `${int(r.totals.reach)} people reached, ` : ''}
+                {int(r.totals.results)} page visits,{' '}
+                {credited != null ? `${int(credited)} follows credited to the ads` : 'follows credited to the ads: not in these files (left as it was)'}
               </li>
             )}
             {r.extra && <ExtrasFound x={r.extra} />}
@@ -458,8 +602,10 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
               return t || now ? (
                 <li key={p}>
                   <strong>{PLATFORM_LABEL[p]}:</strong> {t ? `${int(t.newFollows)} new follows` : 'no page totals'}
+                  {t?.unfollows != null ? `, ${int(t.unfollows)} unfollows` : ''}
                   {start !== undefined ? `, ${int(start)} followers at the start` : ''}
                   {now ? `, ${int(now.total)} on ${fmtDate(now.date)}` : ''}
+                  {t?.views != null ? `, ${int(t.views)} views` : ''}
                   {t?.conversations != null ? `, ${int(t.conversations)} messaged` : ''}
                 </li>
               ) : null;
@@ -482,27 +628,39 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
               </li>
             )}
           </ul>
-          <details className="mt-2 text-xs text-muted">
-            <summary className="cursor-pointer">
-              Read {res.used.length} file{res.used.length === 1 ? '' : 's'}
-              {res.skipped.length > 0 && <>, skipped {res.skipped.length} (PDFs, pictures and the like)</>}
-            </summary>
-            <p className="mt-1">
-              Read: {res.used.join(', ') || 'none'}
-              {res.skipped.length > 0 && <> · Skipped: {res.skipped.join(', ')}</>}
-            </p>
-          </details>
-          {warnings.map((w) => (
+          {res.missing.length > 0 && (
+            <div className="mt-2">
+              <Note tone="warn">
+                <strong className="font-semibold">Not in these files:</strong>
+                <ul className="mt-1 list-disc pl-5">
+                  {res.missing.map((m) => (
+                    <li key={m}>{m}</li>
+                  ))}
+                </ul>
+              </Note>
+            </div>
+          )}
+          {res.warnings.map((w) => (
             <div key={w} className="mt-2">
               <Note tone="warn">{w}</Note>
             </div>
           ))}
+          <FileList files={res.files} />
+          {f.savedRange && (
+            <div className="mt-2">
+              <Note tone="warn">The saved numbers weren't split into months (see the note at the top), so this can't be added yet.</Note>
+            </div>
+          )}
           <div className="mt-3 flex gap-2">
             <Button
               variant="primary"
               icon="check"
+              disabled={!!f.savedRange}
               onClick={() => {
-                onApply(applyReport(f, r, () => newId('fad')));
+                onApply(
+                  addReport(f, r, () => newId('fad')),
+                  place.kind === 'sofar' ? 'sofar' : r.periodStart.slice(0, 7) + '-01',
+                );
                 setRes(null);
               }}
             >
@@ -513,6 +671,33 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
         </div>
       )}
     </Card>
+  );
+}
+
+/** Every file, and what came of it. */
+function FileList({ files }: { files: FileNote[] }) {
+  if (!files.length) return null;
+  const skipped = files.filter((x) => x.status === 'skipped' || x.status === 'error').length;
+  return (
+    <details className="mt-2 text-xs" open={skipped > 0 && files.length <= 8}>
+      <summary className="cursor-pointer text-ink2">
+        {files.length} file{files.length === 1 ? '' : 's'}: {files.filter((x) => x.status === 'used').length} used
+        {files.some((x) => x.status === 'same') ? `, ${files.filter((x) => x.status === 'same').length} with the same numbers as another file` : ''}
+        {files.some((x) => x.status === 'unused') ? `, ${files.filter((x) => x.status === 'unused').length} not used yet` : ''}
+        {skipped ? `, ${skipped} skipped` : ''}
+      </summary>
+      <ul className="mt-1 max-h-72 space-y-1 overflow-auto rounded-md border border-line p-2">
+        {files.map((x) => (
+          <li key={x.name} className="grid grid-cols-1 gap-x-2 sm:grid-cols-[minmax(0,16rem),minmax(0,1fr)]">
+            <span className="break-all font-semibold text-ink">{x.name}</span>
+            <span className="text-ink2">
+              <span className={cx('font-semibold', x.status === 'skipped' || x.status === 'error' ? 'text-ink' : 'text-muted')}>{FILE_TONE[x.status]}.</span>{' '}
+              {x.detail.replace(/^(Used|Skipped|Not used yet): ?/, '')}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

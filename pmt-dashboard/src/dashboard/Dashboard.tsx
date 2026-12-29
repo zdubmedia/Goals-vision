@@ -4,6 +4,7 @@ import { healthAlerts } from '../lib/alerts';
 import { fmtDate, fmtRange, type DateRange } from '../lib/dates';
 import { fmtDateTime } from '../lib/format';
 import { GLOSSARY } from '../lib/glossary';
+import { monthChoices } from '../lib/followerMonths';
 import { buildModel, DEFAULT_FILTERS, type Filters, type Model } from '../lib/model';
 import type { AppState, SectionKey } from '../lib/types';
 import { Icon } from '../ui/Icon';
@@ -71,14 +72,27 @@ export function Dashboard({
   const showFollowers = view === 'followers' && !!followers;
   // The admin's private tab: never shown on PMT's link.
   const showPlatforms = view === 'platforms' && !!followers && mode === 'admin';
-  // Earlier months stay viewable; -1 is the month on screen now.
-  const [monthIdx, setMonthIdx] = useState(-1);
-  const pastMonths = followers?.pastMonths ?? [];
-  const shown = followers && monthIdx >= 0 && pastMonths[monthIdx] ? { ...pastMonths[monthIdx], enabled: followers.enabled } : followers;
+  // Campaign so far, then each month on its own. Older saved data: the latest month, then the ones before it.
+  const choices = useMemo(() => {
+    if (!followers) return [];
+    const c = monthChoices(followers);
+    if (c.length) return c;
+    const past = followers.pastMonths ?? [];
+    if (!past.length) return [];
+    return [
+      { label: 'Latest', start: followers.start, end: followers.asOf, view: () => followers },
+      ...[...past].reverse().map((m) => ({ label: '', start: m.start, end: m.asOf, view: () => m })),
+    ];
+  }, [followers]);
+  const [monthIdx, setMonthIdx] = useState(0);
+  const shown = useMemo(() => {
+    const pick = choices[monthIdx];
+    return followers && pick && monthIdx > 0 ? { ...pick.view(), enabled: followers.enabled } : followers;
+  }, [choices, monthIdx, followers]);
   const monthMenu =
-    followers && pastMonths.length > 0 ? (
+    followers && choices.length > 1 ? (
       <label className="no-print mt-4 inline-flex items-center gap-2 text-sm text-white/85">
-        Month
+        Showing
         <select
           value={monthIdx}
           onChange={(e) => {
@@ -87,16 +101,11 @@ export function Dashboard({
           }}
           className="focus-ring rounded-md border border-white/25 bg-white/10 px-2.5 py-1.5 font-semibold text-white"
         >
-          <option value={-1} className="text-ink">
-            {fmtRange({ start: followers.start, end: followers.asOf })} (latest)
-          </option>
-          {pastMonths
-            .map((m, i) => (
-              <option key={m.start} value={i} className="text-ink">
-                {fmtRange({ start: m.start, end: m.asOf })}
-              </option>
-            ))
-            .reverse()}
+          {choices.map((c, i) => (
+            <option key={`${c.label}-${c.start}`} value={i} className="text-ink">
+              {[c.label, fmtRange({ start: c.start, end: c.end })].filter(Boolean).join(' · ')}
+            </option>
+          ))}
         </select>
       </label>
     ) : null;
@@ -267,7 +276,7 @@ export function Dashboard({
         {showPlatforms ? (
           <PlatformView {...props} f={shown!} />
         ) : showFollowers ? (
-          <FollowerView {...props} f={shown!} key={shown!.start} />
+          <FollowerView {...props} f={shown!} key={`${shown!.start}-${shown!.asOf}`} />
         ) : (
           <>
             {mode === 'admin' && alerts.length > 0 && (
