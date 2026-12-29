@@ -59,8 +59,14 @@ async function loadState(store: Store): Promise<{ state: AppState; etag: string 
   }
   if (!cur) throw new HttpError(500, 'Could not create the starting data.');
   // Before the follower numbers are read as separate months for the first time, keep the saved copy exactly as it was.
-  if (cur.value.followers && !cur.value.followers.months) await store.setJSON(BACKUP_KEY, { savedAt: new Date().toISOString(), state: cur.value }, { onlyIfNew: true });
-  return { state: upgradeState(cur.value), etag: cur.etag };
+  const saved = cur.value.followers;
+  if (saved && !saved.months && (await store.setJSON(BACKUP_KEY, { savedAt: new Date().toISOString(), state: cur.value }, { onlyIfNew: true })))
+    console.log(`Kept a backup of the saved follower numbers (${saved.start} to ${saved.asOf}) before reading them as months.`);
+  const state = upgradeState(cur.value);
+  // The saved numbers weren't Nov 1-30, so they were left as they were (the admin page says so too).
+  if (state.followers?.savedRange)
+    console.warn(`Follower numbers left as saved: ${state.followers.savedRange.start} to ${state.followers.savedRange.end}, not Nov 1-30.`);
+  return { state, etag: cur.etag };
 }
 
 /** What a client may see: no share settings, admin notes or raw-file links. */
