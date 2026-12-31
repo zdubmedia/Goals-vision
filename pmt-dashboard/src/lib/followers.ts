@@ -191,11 +191,48 @@ const META_NAMES: Record<string, string> = {
 
 /** The campaign as it starts out: November and December, each its own month, and the two added up. */
 export function seedFollowers(): FollowerCampaign {
-  return upgradeFollowers(firstSeedFollowers());
+  // A new dashboard starts with the follower tab hidden from the client.
+  return { ...upgradeFollowers(firstSeedFollowers()), enabled: false };
 }
 
 /** The first day and last day the saved November record must cover before December is added next to it. */
 export const NOVEMBER = { start: '2026-11-01', end: '2026-11-30' } as const;
+
+export interface FollowerWeek {
+  start: ISODate;
+  end: ISODate;
+  instagram: number;
+  facebook: number;
+  /** Visits to the pages from the ads, when the report has them day by day. */
+  visits: number | null;
+}
+
+/** New followers (from any source) in 7-day blocks from the 1st of each month, so no week spans two months; a month's last block can be shorter. */
+export function followersByWeek(f: FollowerCampaign): FollowerWeek[] {
+  const visits = new Map((f.dailyVisits ?? []).map((d) => [d.date, d.visits]));
+  const weeks = new Map<ISODate, FollowerWeek>();
+  for (const d of f.daily ?? []) {
+    if (d.date < f.start || d.date > f.asOf) continue;
+    const first = Math.floor((Number(d.date.slice(8, 10)) - 1) / 7) * 7 + 1;
+    const start = `${d.date.slice(0, 8)}${String(first).padStart(2, '0')}`;
+    const w = weeks.get(start) ?? { start, end: d.date, instagram: 0, facebook: 0, visits: null };
+    if (d.date > w.end) w.end = d.date;
+    w.instagram += d.instagram;
+    w.facebook += d.facebook;
+    const v = visits.get(d.date);
+    if (v !== undefined) w.visits = (w.visits ?? 0) + v;
+    weeks.set(start, w);
+  }
+  return [...weeks.values()].sort((a, b) => (a.start < b.start ? -1 : 1));
+}
+
+/** New followers in the page totals that the day-by-day numbers don't have (a day Meta hadn't reported yet), so the weeks still add up to the month. */
+export function followersNotByDay(f: FollowerCampaign, weeks: FollowerWeek[]): { instagram: number; facebook: number; visits: number | null } {
+  const gap = (k: Platform) => Math.max(0, (f.pages.find((p) => p.platform === k)?.follows ?? 0) - weeks.reduce((n, w) => n + w[k], 0));
+  const byDay = weeks.some((w) => w.visits !== null) ? weeks.reduce((n, w) => n + (w.visits ?? 0), 0) : null;
+  const visits = byDay !== null && f.adStats?.visits != null ? Math.max(0, f.adStats.visits - byDay) : null;
+  return { instagram: gap('instagram'), facebook: gap('facebook'), visits };
+}
 
 /** November as it stood before December's report came in. */
 export function seedNovember(): FollowerCampaign {
@@ -226,7 +263,15 @@ export function upgradeFollowers(f: FollowerCampaign, opts: { through?: 'novembe
   if (!records.some((r) => r.start === DEC_27_REPORT.periodStart))
     records.push({ ...newMonthRecord(records[records.length - 1], DEC_27_REPORT, newId), updatedAt: DEC_27_TIME });
   const settings = { ...one, ...textUpdates(one) };
-  return refresh({ ...settings, nextHtml: settings.nextHtml === NEXT ? DEC_NEXT : settings.nextHtml, months: records.map(recordOf), sofar: null });
+  // Zach asked (Dec 30, 2026) for the follower tab to be shown to PMT with this update. It happens once, while the saved
+  // numbers are read as months for the first time; after the next save the show/hide switch is his again.
+  return refresh({
+    ...settings,
+    enabled: true,
+    nextHtml: settings.nextHtml === NEXT ? DEC_NEXT : settings.nextHtml,
+    months: records.map(recordOf),
+    sofar: null,
+  });
 }
 
 /** One saved record brought up to date: the November reports that came with the dashboard, and repairs of older saves. */

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { applyFollowerReport, friendlyAdName, parseFollowerReport } from '../followerReport';
 import { addReport, monthsOf, monthView } from '../followerMonths';
-import { seedFollowers, seedNovember, summarizeFollowers, upgradeFollowers } from '../followers';
+import { followersByWeek, followersNotByDay, seedFollowers, seedNovember, summarizeFollowers, upgradeFollowers } from '../followers';
 import { DEFAULT_SETTINGS } from '../seed';
 import { tableFromCsv } from '../tabular';
 import type { FollowerCampaign } from '../types';
@@ -168,6 +168,26 @@ describe('months kept on their own', () => {
   const s = summarizeFollowers(f, DEFAULT_SETTINGS);
   const dec = monthView(f, 1);
 
+  it('counts new followers week by week, adding up to each month and never spanning two months', () => {
+    // November's day-by-day numbers stop at Nov 29; the 7 Facebook followers of Nov 30 are kept as their own row.
+    for (const [i, ig, fb, gap] of [
+      [0, 255, 252, 7],
+      [1, 209, 183, 0],
+    ] as const) {
+      const m = monthView(f, i);
+      const weeks = followersByWeek(m);
+      const rest = followersNotByDay(m, weeks);
+      expect(weeks.every((w) => w.start.slice(0, 7) === w.end.slice(0, 7))).toBe(true);
+      expect([weeks.reduce((n, w) => n + w.instagram, 0) + rest.instagram, weeks.reduce((n, w) => n + w.facebook, 0) + rest.facebook]).toEqual([ig, fb]);
+      expect(rest.facebook).toBe(gap);
+      expect(weeks.reduce((n, w) => n + (w.visits ?? 0), 0) + (rest.visits ?? 0)).toBe(m.adStats?.visits);
+    }
+    const dec = followersByWeek(monthView(f, 1));
+    expect(dec.map((w) => `${w.start.slice(8)}-${w.end.slice(8)}`)).toEqual(['01-07', '08-14', '15-21', '22-27']);
+    expect(dec.reduce((n, w) => n + (w.visits ?? 0), 0)).toBe(2823);
+    expect(followersByWeek(f)).toHaveLength(9); // Nov 1-7 … Nov 29-30, Dec 1-7 … Dec 22-27
+  });
+
   it('dates each ad from the months it ran: still running in December, or stopped in November', () => {
     const ran = Object.fromEntries(f.ads.map((a) => [a.id, [a.launched, a.lastDelivery ?? null]]));
     expect(ran['fad-new-1']).toEqual(['2026-11-18', null]); // V2: running through December
@@ -247,6 +267,15 @@ describe('months kept on their own', () => {
     expect(up.months).toBeUndefined();
     expect(up.savedRange).toEqual({ start: '2026-11-01', end: '2026-11-18' });
     expect([up.start, up.asOf]).toEqual(['2026-11-01', '2026-11-18']);
+    expect(up.enabled).toBe(nov.enabled); // not switched on for PMT either
+  });
+
+  it('switches the tab on for PMT once, when a hidden saved November is read as months', () => {
+    const hidden = { ...seedNovember(), enabled: false };
+    const up = upgradeFollowers(hidden);
+    expect(up.enabled).toBe(true);
+    // Hidden again by the admin and saved: it stays hidden.
+    expect(upgradeFollowers({ ...up, enabled: false }).enabled).toBe(false);
   });
 
   it('replaces the month when the same month comes in again', () => {

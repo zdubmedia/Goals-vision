@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { BENCHMARKS, bandOf, type Band, type BenchKey } from '../../lib/benchmarks';
 import { fmtRange } from '../../lib/dates';
-import { summarizeFollowers } from '../../lib/followers';
+import { followersByWeek, followersNotByDay, summarizeFollowers } from '../../lib/followers';
 import { int, money, pct } from '../../lib/format';
 import { platformNumbers, type PlatformNumbers } from '../../lib/platforms';
 import type { FollowerCampaign } from '../../lib/types';
@@ -14,6 +14,7 @@ import type { SectionProps } from '../Dashboard';
 import { PlacementsCard } from './AdsPart';
 
 export const PLATFORM_NAV = [
+  { id: 'p-weeks', label: 'By week' },
   { id: 'p-notes', label: 'Report notes' },
   { id: 'p-split', label: 'Facebook vs Instagram' },
   { id: 'p-bench', label: 'Benchmarks' },
@@ -44,6 +45,7 @@ export function PlatformView({ f, state, colors }: SectionProps & { f: FollowerC
           </span>
         </p>
       </Card>
+      <WeeksSection f={f} />
       {(f.notes?.length ?? 0) > 0 && <NotesSection notes={f.notes!} />}
       {p ? (
         <>
@@ -64,6 +66,65 @@ export function PlatformView({ f, state, colors }: SectionProps & { f: FollowerC
       )}
       <IdeasSection p={p} />
     </>
+  );
+}
+
+// ---------- New followers week by week ----------
+
+function WeeksSection({ f }: { f: FollowerCampaign }) {
+  const weeks = followersByWeek(f);
+  if (!weeks.length) return null;
+  const hasVisits = weeks.some((w) => w.visits !== null);
+  const gap = followersNotByDay(f, weeks);
+  const total = (k: 'instagram' | 'facebook') => weeks.reduce((n, w) => n + w[k], 0) + gap[k];
+  const visits = weeks.reduce((n, w) => n + (w.visits ?? 0), 0) + (gap.visits ?? 0);
+  return (
+    <Section
+      id="p-weeks"
+      title="New followers by week"
+      subtitle="Everyone who started following on Instagram and Facebook, from the ads or on their own, week by week from the 1st of each month (a month's last week can be shorter)."
+    >
+      <Card className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-left text-xs text-muted">
+              <th className="py-1.5 pr-3 font-semibold">Week</th>
+              <th className="py-1.5 pr-3 text-right font-semibold">Instagram</th>
+              <th className="py-1.5 pr-3 text-right font-semibold">Facebook</th>
+              <th className={cx('py-1.5 text-right font-semibold', hasVisits && 'pr-3')}>New followers</th>
+              {hasVisits && <th className="py-1.5 text-right font-semibold">Visits from the ads</th>}
+            </tr>
+          </thead>
+          <tbody className="tabular divide-y divide-line">
+            {weeks.map((w) => (
+              <tr key={w.start}>
+                <td className="py-2 pr-3">{fmtRange({ start: w.start, end: w.end }, false)}</td>
+                <td className="py-2 pr-3 text-right">{int(w.instagram)}</td>
+                <td className="py-2 pr-3 text-right">{int(w.facebook)}</td>
+                <td className={cx('py-2 text-right font-semibold', hasVisits && 'pr-3')}>{int(w.instagram + w.facebook)}</td>
+                {hasVisits && <td className="py-2 text-right">{w.visits === null ? '—' : int(w.visits)}</td>}
+              </tr>
+            ))}
+            {gap.instagram + gap.facebook + (gap.visits ?? 0) > 0 && (
+              <tr className="text-ink2">
+                <td className="py-2 pr-3">Not in the day-by-day numbers yet</td>
+                <td className="py-2 pr-3 text-right">{int(gap.instagram)}</td>
+                <td className="py-2 pr-3 text-right">{int(gap.facebook)}</td>
+                <td className={cx('py-2 text-right', hasVisits && 'pr-3')}>{int(gap.instagram + gap.facebook)}</td>
+                {hasVisits && <td className="py-2 text-right">{gap.visits ? int(gap.visits) : '—'}</td>}
+              </tr>
+            )}
+            <tr className="font-semibold">
+              <td className="py-2 pr-3">All {weeks.length} weeks</td>
+              <td className="py-2 pr-3 text-right">{int(total('instagram'))}</td>
+              <td className="py-2 pr-3 text-right">{int(total('facebook'))}</td>
+              <td className={cx('py-2 text-right', hasVisits && 'pr-3')}>{int(total('instagram') + total('facebook'))}</td>
+              {hasVisits && <td className="py-2 text-right">{int(visits)}</td>}
+            </tr>
+          </tbody>
+        </table>
+      </Card>
+    </Section>
   );
 }
 

@@ -91,23 +91,29 @@ export function Dashboard({
   }, [choices, monthIdx, followers]);
   const monthMenu =
     followers && choices.length > 1 ? (
-      <label className="no-print mt-4 inline-flex items-center gap-2 text-sm text-white/85">
-        Showing
-        <select
-          value={monthIdx}
-          onChange={(e) => {
-            setMonthIdx(Number(e.target.value));
-            window.scrollTo({ top: 0 });
-          }}
-          className="focus-ring rounded-md border border-white/25 bg-white/10 px-2.5 py-1.5 font-semibold text-white"
-        >
+      <div className="no-print mt-4" role="group" aria-label="Showing">
+        <p className="text-xs font-semibold uppercase tracking-wide text-white/70">Showing</p>
+        <div className="mt-1.5 flex flex-wrap gap-2">
           {choices.map((c, i) => (
-            <option key={`${c.label}-${c.start}`} value={i} className="text-ink">
-              {[c.label, fmtRange({ start: c.start, end: c.end })].filter(Boolean).join(' · ')}
-            </option>
+            <button
+              key={`${c.label}-${c.start}`}
+              type="button"
+              aria-pressed={i === monthIdx}
+              onClick={() => {
+                setMonthIdx(i);
+                window.scrollTo({ top: 0 });
+              }}
+              className={cx(
+                'focus-ring rounded-lg px-3 py-1.5 text-left text-sm transition-colors',
+                i === monthIdx ? 'bg-white text-ink' : 'bg-white/10 text-white hover:bg-white/20',
+              )}
+            >
+              <span className="block font-semibold">{c.label || fmtRange({ start: c.start, end: c.end })}</span>
+              {c.label && <span className={cx('block text-xs', i === monthIdx ? 'text-ink2' : 'text-white/70')}>{fmtRange({ start: c.start, end: c.end }, false)}</span>}
+            </button>
           ))}
-        </select>
-      </label>
+        </div>
+      </div>
     ) : null;
   const [glossary, setGlossary] = useState(false);
   const [pref, setPref] = useThemePref();

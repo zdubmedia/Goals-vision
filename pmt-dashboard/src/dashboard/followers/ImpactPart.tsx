@@ -48,11 +48,11 @@ export function GrowthSection({ f, s, colors, short }: { f: FollowerCampaign; s:
     <Section
       id="f-growth"
       title="Follower growth"
-      subtitle={`Followers on ${fmtDate(f.start)} and on ${fmtDate(f.countedOn ?? f.asOf)}, and new follows from any source.`}
+      subtitle={`New followers on each page in these dates, from the ads or on their own, and the followers each page has on ${fmtDate(f.countedOn ?? f.asOf)}.`}
     >
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {pages.map((p) => (
-          <PageCard key={p.platform} p={p} color={platColor(p.platform, colors)} prev={prevMonthOf(f)} vsMeta={metaVs(f)} />
+          <PageCard key={p.platform} p={p} color={platColor(p.platform, colors)} prev={prevMonthOf(f)} vsMeta={metaVs(f)} on={fmtDate(f.countedOn ?? f.asOf)} />
         ))}
       </div>
       {s.sinceBeforeAds && (
@@ -66,8 +66,7 @@ export function GrowthSection({ f, s, colors, short }: { f: FollowerCampaign; s:
   );
 }
 
-function PageCard({ p, color, prev, vsMeta }: { p: FollowerPage; color: string; prev: ReturnType<typeof prevMonthOf>; vsMeta: string }) {
-  const gained = p.nowFollowers - p.startFollowers;
+function PageCard({ p, color, prev, vsMeta, on }: { p: FollowerPage; color: string; prev: ReturnType<typeof prevMonthOf>; vsMeta: string; on: string }) {
   // Meta's own change when the report has it, else day for day against the month before.
   const fromPrev = prev ? perDayChange(p.follows, prev.f.pages.find((x) => x.platform === p.platform)?.follows, prev) : null;
   const change = p.change?.follows ?? fromPrev;
@@ -77,18 +76,13 @@ function PageCard({ p, color, prev, vsMeta }: { p: FollowerPage; color: string; 
       <p className="flex items-center gap-2 font-semibold">
         <span aria-hidden className="h-3 w-3 rounded-full" style={{ background: color }} /> {PLATFORM_LABEL[p.platform]}
       </p>
-      <div className="mt-3 flex items-end gap-3">
-        <p className="tabular text-xl text-ink2">{int(p.startFollowers)}</p>
-        <Icon name="chevron" className="mb-1.5 h-5 w-5 -rotate-90 text-muted" />
-        <p className="tabular text-4xl font-semibold leading-none">{int(p.nowFollowers)}</p>
-        <span className="mb-1 text-sm font-semibold text-goodink">
-          {gained >= 0 ? '+' : '−'}
-          {int(Math.abs(gained))}
-        </span>
+      {/* New followers in these dates is the number that counts; unfollows aren't shown. */}
+      <div className="mt-3 flex items-end gap-2">
+        <p className="tabular text-4xl font-semibold leading-none">{int(p.follows)}</p>
+        <p className="mb-0.5 text-sm font-semibold text-ink2">new follower{p.follows === 1 ? '' : 's'}</p>
       </div>
       <p className="mt-1 text-xs text-muted">
-        {int(p.follows)} new follow{p.follows === 1 ? '' : 's'}
-        {p.unfollows === null ? '' : p.unfollows > 0 ? `, ${int(p.unfollows)} unfollowed` : ', nobody unfollowed'}
+        {int(p.nowFollowers)} followers on {on}
       </p>
       {change !== null && change !== undefined && (
         <p className="mt-2">
@@ -107,7 +101,7 @@ function FollowsPerDay({ f, colors }: { f: FollowerCampaign; colors: Colors }) {
   const inData = (d: string) => data.find((x) => x.date >= d)?.date;
   return (
     <Card className="mt-4">
-      <p className="text-sm font-semibold text-ink2">New follows per day</p>
+      <p className="text-sm font-semibold text-ink2">New followers per day</p>
       <div className="mt-2 h-56">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 16, right: 12, left: -18, bottom: 0 }}>
@@ -141,7 +135,8 @@ function FollowsPerDay({ f, colors }: { f: FollowerCampaign; colors: Colors }) {
             </span>
           ))}
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-3 w-4 rounded-sm" style={{ background: colors.accentSoft }} /> {monthLabel(f.start)}
+          <span className="inline-block h-3 w-4 rounded-sm" style={{ background: colors.accentSoft }} />{' '}
+          {f.basis === 'sofar' || f.basis === 'months' ? 'Follower ads' : monthLabel(f.start)}
         </span>
       </div>
       <p className="mt-2 text-xs text-muted">New follows from any source, not only the ads.</p>

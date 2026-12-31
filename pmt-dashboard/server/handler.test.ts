@@ -316,5 +316,10 @@ describe('API', () => {
     expect(body.followers).toEqual({ start: '2026-11-01', end: '2026-11-30' });
     expect(body.state.followers).toEqual(old.followers);
     expect((await call('/api/backup')).status).toBe(401);
+    // This update also shows the follower tab on PMT's link (asked for on Dec 30, 2026), without the private notes.
+    const shown = await (await call(`/api/report?t=${s.share.token}`)).json();
+    expect(old.followers.enabled).toBe(false);
+    expect(shown.followers.months).toHaveLength(2);
+    expect(JSON.stringify(shown.followers)).not.toMatch(/Never got a reply|Re-open with January dates/);
   });
 });

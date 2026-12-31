@@ -134,7 +134,7 @@ export function Overview({
               </p>
             )}
             <p className="text-sm text-white/70">
-              Followers on {fmtDate(f.countedOn ?? f.asOf)}: <strong className="text-white">{int(s.nowTotal)}</strong>, up from {int(s.startTotal)} on {fmtDate(f.start)}.
+              Followers on {fmtDate(f.countedOn ?? f.asOf)}: <strong className="text-white">{int(s.nowTotal)}</strong> on Instagram and Facebook together.
             </p>
           </div>
         </div>

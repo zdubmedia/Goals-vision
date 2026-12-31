@@ -343,8 +343,7 @@ export function FollowersPanel() {
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Num label={`Followers on ${fmtDate(rec.start)}`} value={p.startFollowers} onChange={(v) => updPage(i, { startFollowers: v ?? 0 })} />
             <Num label="Followers now (lifetime)" value={p.nowFollowers} onChange={(v) => updPage(i, { nowFollowers: v ?? 0 })} />
-            <Num label="Follows" value={p.follows} onChange={(v) => updPage(i, { follows: v ?? 0 })} />
-            <Num label="Unfollows" value={p.unfollows} onChange={(v) => updPage(i, { unfollows: v })} />
+            <Num label="New followers" value={p.follows} onChange={(v) => updPage(i, { follows: v ?? 0 })} />
             <Num label={p.platform === 'facebook' ? 'Page visits' : 'Profile visits'} value={p.visits ?? null} onChange={(v) => updPage(i, { visits: v })} />
             <Num label={p.platform === 'facebook' ? 'Viewers' : 'Reach'} value={p.reach} onChange={(v) => updPage(i, { reach: v })} />
             <Num label="Views" value={p.views} onChange={(v) => updPage(i, { views: v })} />
@@ -601,8 +600,7 @@ function ReportUpload({ f, onApply }: { f: FollowerCampaign; onApply: (next: Fol
               const start = r.startFollowers?.[p];
               return t || now ? (
                 <li key={p}>
-                  <strong>{PLATFORM_LABEL[p]}:</strong> {t ? `${int(t.newFollows)} new follows` : 'no page totals'}
-                  {t?.unfollows != null ? `, ${int(t.unfollows)} unfollows` : ''}
+                  <strong>{PLATFORM_LABEL[p]}:</strong> {t ? `${int(t.newFollows)} new followers` : 'no page totals'}
                   {start !== undefined ? `, ${int(start)} followers at the start` : ''}
                   {now ? `, ${int(now.total)} on ${fmtDate(now.date)}` : ''}
                   {t?.views != null ? `, ${int(t.views)} views` : ''}
